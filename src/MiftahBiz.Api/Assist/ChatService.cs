@@ -44,6 +44,14 @@ public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementS
             source = "text";
             intent = IntentParser.Parse(text!, u.Branches, today);
             resolvedBy = "rules";
+            if (!intent.Confident && intent.Why == "فرع غير معروف")
+            {
+                // الفرع خارج فروع المستخدم: لا فائدة من النموذج (لا يضيف فروعًا) — رد مباشر بفروعه المتاحة
+                r = await requests.NewAsync(u, "chat", source, text, "rules", ct);
+                requests.MarkUseful(r, r.CreatedAt); requests.Complete(r, null, null);
+                await db.SaveChangesAsync(ct);
+                return Text($"ما لقيت فرع «{intent.BranchText}» ضمن فروعك. فروعك المتاحة: {string.Join("، ", u.Branches.Select(b => b.Name))}.", u.Branches.Select(b => $"كشف حساب {b.Name} الشهر الماضي").ToArray(), r);
+            }
             if (!intent.Confident)
             {
                 r = await requests.NewAsync(u, "chat", source, text, "ai", ct);

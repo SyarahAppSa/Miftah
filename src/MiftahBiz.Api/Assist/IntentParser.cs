@@ -57,14 +57,14 @@ public static partial class IntentParser
         return new Intent { Service = service, From = from, To = to, PeriodLabel = label, Branch = branch, BranchText = branchText, Frequency = freq, Channel = channel, Time = time, DayOfWeek = dow, Confident = why is null, Why = why };
     }
 
-    static bool Has(string q, string alternatives) => Regex.IsMatch(q, "(" + alternatives + ")");
+    static bool Has(string q, string alternatives) => Regex.IsMatch(q, "(" + Arabic.FoldLetters(alternatives) + ")");
 
     public static (DateOnly? From, DateOnly? To, string? Label, bool PeriodWords) Period(string q, DateOnly today)
     {
         var yesterday = today.AddDays(-1);
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         bool untilYesterday = Has(q, "(لين|الى|حتى|لغايه|لغاية|إلى) ?(امس|البارحه)");
-        var periodWords = Has(q, @" من | لين | الى | حتى | لغايه |شهر|اسبوع| يوم |ايام|سنه|\d");
+        var periodWords = Has(q, @" من | لين | الى | حتى | لغايه |شهر|اسبوع| يوم |ايام|سنه|ربع|فصل|نص |نصف|موسم|\d");
 
         // تاريخان صريحان: من 2026-11-01 الى 2026-11-15 أو 1/11 الى 15/11
         var dates = DateRe().Matches(q).Select(m => ParseDate(m.Value, today)).Where(d => d is not null).Select(d => d!.Value).ToList();
@@ -109,7 +109,7 @@ public static partial class IntentParser
         if (Has(q, " اليوم ") && !Has(q, "يوم ")) return (today, today, "اليوم", true);
         if (Has(q, " امس | البارحه ") && !untilYesterday) return (yesterday, yesterday, "أمس", true);
         if (Has(q, " اليوم ")) return (today, today, "اليوم", true);
-        return (null, null, null, periodWords && Has(q, @" من | لين | الى | حتى |\d"));
+        return (null, null, null, periodWords && Has(q, @" من | لين | الى | حتى |\d|ربع|فصل|نص السنه|نصف|موسم"));
     }
 
     static DateOnly? ParseDate(string s, DateOnly today)

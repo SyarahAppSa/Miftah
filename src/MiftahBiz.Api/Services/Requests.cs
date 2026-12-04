@@ -46,6 +46,15 @@ public class Requests(MiftahDb db)
         syarahRef = r.SyarahRef, error = r.Error, createdAt = r.CreatedAt, completedAt = r.CompletedAt, resolvedBy = r.ResolvedBy
     };
 
+    /// <summary>انتقال ذري للحالة (مثلًا معاينة ← قيد التنفيذ): نقرتان متزامنتان على «اعتمد» لا تنفذان مرتين</summary>
+    public async Task ClaimAsync(Request r, string from, string to, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var n = await db.Requests.Where(x => x.Id == r.Id && x.Status == from).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, to).SetProperty(x => x.UpdatedAt, now), ct);
+        if (n == 0) throw new AppError(409, "already_confirmed", "اعتُمد هذا الطلب مسبقًا — لن يُنفّذ مرتين.");
+        db.Entry(r).Property(x => x.Status).OriginalValue = to; r.Status = to; r.UpdatedAt = now;
+    }
+
     public void MarkUseful(Request r, DateTimeOffset started)
     {
         r.FirstUsefulMs ??= (int)(DateTimeOffset.UtcNow - started).TotalMilliseconds;

@@ -26,9 +26,10 @@ public static partial class Arabic
         return Spaces().Replace(s, " ").Trim();
     }
     /// <summary>صيغة مقارنة مرنة: توحيد الهمزات والتاء المربوطة والياء</summary>
-    public static string Fold(string s)
+    public static string Fold(string s) => FoldLetters(Clean(LatinDigits(s)));
+    /// <summary>توحيد الحروف فقط (دون قص المسافات) — يُطبَّق على النص وعلى أنماط القواعد معًا كي لا يفشل نمط مكتوب بالهمزة أو التاء المربوطة</summary>
+    public static string FoldLetters(string t)
     {
-        var t = Clean(LatinDigits(s));
         var sb = new StringBuilder(t.Length);
         foreach (var c in t)
             sb.Append(c switch { 'أ' or 'إ' or 'آ' or 'ٱ' => 'ا', 'ة' => 'ه', 'ى' => 'ي', 'ؤ' => 'و', 'ئ' => 'ي', _ => char.ToLowerInvariant(c) });

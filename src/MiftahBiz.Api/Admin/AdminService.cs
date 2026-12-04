@@ -174,7 +174,7 @@ public class AdminService(MiftahDb db, Controls controls, AuditLog audit, IConfi
                 r.Id, r.Ref, r.Kind, kindName = Requests.KindNames.GetValueOrDefault(r.Kind, r.Kind), r.Status, statusLabel = Requests.StatusLabel(r.Status), r.CompanyId,
                 user = s.IsAdmin ? r.UserName : Initials(r.UserName), userId = s.IsAdmin ? r.UserId : null,
                 input = r.InputText is null ? null : s.IsAdmin ? r.InputText : AiRouter.Redact(r.InputText),
-                @params = s.IsAdmin ? Json.E(r.ParamsJson) : default, r.SyarahRef, r.Error, r.ErrorStep, r.ResolvedBy, r.AiProvider, r.AiCostSar, r.MsgCostSar, r.FirstUsefulMs, r.Reconciled, r.CreatedAt, r.CompletedAt
+                @params = s.IsAdmin && r.ParamsJson is not null ? (object?)Json.E(r.ParamsJson) : null, r.SyarahRef, r.Error, r.ErrorStep, r.ResolvedBy, r.AiProvider, r.AiCostSar, r.MsgCostSar, r.FirstUsefulMs, r.Reconciled, r.CreatedAt, r.CompletedAt
             },
             timeline = timeline.OrderBy(t => ((dynamic)t).at),
             retry = RetryHint(r, rows.Select(x => (x.Status, x.Retryable)).ToList(), steps, runs),

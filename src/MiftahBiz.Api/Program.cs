@@ -175,7 +175,7 @@ api.MapPost("/session/exchange", async (ExchangeBody b, SessionService s, Miftah
     var u = new UserCtx { S = sess, Company = company };
     return Results.Ok(new { token, expiresAt = sess.ExpiresAt, me = Me(u) });
 }).RequireRateLimiting("login");
-api.MapGet("/me", async (HttpContext ctx) => Results.Ok(Me(await U(ctx))));
+api.MapGet("/me", async (HttpContext ctx, CancellationToken ct) => Results.Ok(Me(await U(ctx))));
 
 api.MapPost("/chat", async (HttpContext ctx, ChatInput body, ChatService chat, CancellationToken ct) =>
     Results.Ok(await chat.HandleAsync(await U(ctx), body, ct))).RequireRateLimiting("chat");
@@ -333,7 +333,7 @@ if (testEnv)
         await audit.WriteAsync(s.Id, s.Role, "admin.login", "test", ct: ct);
         return Results.Ok(new { s.Id, s.Name, s.Role });
     });
-adm.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.Ok(); });
+adm.MapPost("/logout", async (HttpContext ctx, CancellationToken ct) => { await ctx.SignOutAsync(); return Results.Ok(); });
 adm.MapGet("/me", (HttpContext ctx) => { var s = Staff(ctx); return Results.Ok(new { s.Id, s.Name, s.Role }); });
 adm.MapGet("/overview", async (HttpContext ctx, int? days, AdminService a, CancellationToken ct) => { Staff(ctx); return Results.Ok(await a.OverviewAsync(DateTimeOffset.UtcNow.AddDays(-(days ?? 14)), ct)); });
 adm.MapPatch("/companies/{id}", async (HttpContext ctx, string id, CompanyPatch b, AdminService a, CancellationToken ct) => Results.Ok(await a.UpdateCompanyAsync(Staff(ctx), id, b, ct)));

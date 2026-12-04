@@ -278,6 +278,10 @@ public class ImportService(MiftahDb db, ISyarahClient syarah, Requests requests,
         await RevalidateAsync(u, b, ct);
         var rows = await db.ImportRows.Where(x => x.BatchId == id && x.Status == "valid").ToListAsync(ct);
         if (rows.Count == 0) throw new AppError(422, "nothing_valid", "لا توجد صفوف صحيحة للحفظ. صحح الصفوف أولًا.");
+        // اعتماد ذري للدفعة: نقرتان متزامنتان لا تضيفان الصفوف مرتين
+        if (await db.ImportBatches.Where(x => x.Id == id && x.Status == "draft").ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "running"), ct) == 0)
+            throw new AppError(409, "already_confirmed", "اعتُمدت الدفعة مسبقًا — لن تُحفظ مرتين.");
+        db.Entry(b).Property(x => x.Status).OriginalValue = "running";
         foreach (var row in rows) { row.Status = "queued"; row.Attempts = 0; }
         b.Status = "running"; b.ConfirmedAt = DateTimeOffset.UtcNow;
         r.Status = "queued"; r.UpdatedAt = DateTimeOffset.UtcNow;

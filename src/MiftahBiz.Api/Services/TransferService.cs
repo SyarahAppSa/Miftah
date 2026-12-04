@@ -61,6 +61,7 @@ public class TransferService(MiftahDb db, ISyarahClient syarah, Requests request
         await GuardAsync(u, Perm.BalanceTransfer, ct);
         var t = Json.D<NewTransfer>(r.ParamsJson)!;
         await CheckAsync(u, t, ct); // الرصيد والصلاحية لحظة التنفيذ
+        await requests.ClaimAsync(r, "preview", "queued", ct);
         db.Steps.Add(new RequestStep { RequestId = r.Id, Seq = 1, Name = "submit_transfer", IdempotencyKey = "trf-" + r.Id.ToString("N") });
         r.Status = "queued"; r.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);

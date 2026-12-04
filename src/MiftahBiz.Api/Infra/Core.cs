@@ -40,7 +40,7 @@ public static class Json
     public static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
     public static string S(object? o) => JsonSerializer.Serialize(o, Web);
     public static T? D<T>(string? s) => string.IsNullOrEmpty(s) ? default : JsonSerializer.Deserialize<T>(s, Web);
-    public static JsonElement E(string? s) => string.IsNullOrEmpty(s) ? default : JsonSerializer.Deserialize<JsonElement>(s);
+    public static JsonElement? E(string? s) => string.IsNullOrEmpty(s) ? null : JsonSerializer.Deserialize<JsonElement>(s);
 }
 
 public static class Money

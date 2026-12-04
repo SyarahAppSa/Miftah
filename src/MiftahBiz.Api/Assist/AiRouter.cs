@@ -63,7 +63,7 @@ public class FakeProvider(string name, IConfiguration cfg) : IAiProvider
     public async Task<AiReply> CompleteJsonAsync(string system, string user, string model, CancellationToken ct)
     {
         await Task.Delay(30, ct);
-        if (cfg["Ai:Fake:Fail"] == name) throw new HttpRequestException("simulated provider outage");
+        if ((cfg["Ai:Fake:Fail"] ?? "").Split(',').Contains(name)) throw new HttpRequestException("simulated provider outage");
         var text = user.Split("\nالرسالة: ").Last();
         var today = DateOnly.Parse(Regex.Match(user, @"اليوم: (\d{4}-\d{2}-\d{2})").Groups[1].Value);
         var q = Arabic.Fold(text);

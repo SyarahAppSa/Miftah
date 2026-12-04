@@ -149,7 +149,7 @@ public class ReportService(MiftahDb db, ISyarahClient syarah, Requests requests,
         if (r.Status != "preview") throw new AppError(409, "not_preview", "هذا الطلب ليس بانتظار الاعتماد.");
         var i = Json.D<ScheduleInput>(r.ParamsJson)!;
         var x = await ResolveAsync(u, i, ct); // تحقق ثانٍ عند الاعتماد: الصلاحية والمستلمون والقناة الآن
-        r.Status = "running"; await db.SaveChangesAsync(ct);
+        await requests.ClaimAsync(r, "preview", "running", ct);
         var s = new ReportSchedule
         {
             Id = Guid.NewGuid(), Ref = Ids.Short("SC-"), RequestId = r.Id, CompanyId = u.CompanyId, CreatedBy = u.UserId, CreatedByName = u.S.UserName,
@@ -299,7 +299,7 @@ public class ReportService(MiftahDb db, ISyarahClient syarah, Requests requests,
         await GuardAsync(u, ct);
         u.Require(Perm.ReportsSchedule);
         if (r.Kind != "report_now" || r.Status != "completed") throw new AppError(409, "bad_state", "أنشئ التقرير أولًا.");
-        var p = Json.E(r.ParamsJson);
+        var p = Json.E(r.ParamsJson) ?? throw new AppError(409, "bad_state", "أنشئ التقرير أولًا.");
         var x = await ResolveAsync(u, new ScheduleInput("daily", "08:00", 0, 1, channel, recipientIds, p.GetProperty("branch").GetString()), ct);
         var f = DateOnly.Parse(p.GetProperty("from").GetString()!); var t = DateOnly.Parse(p.GetProperty("to").GetString()!);
         var c = await syarah.ConsumptionAsync(u.UserId, u.CompanyId, f, t, x.Branch, ct);
