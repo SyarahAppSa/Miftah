@@ -11,8 +11,8 @@ public class Requests(MiftahDb db)
     public static readonly Dictionary<string, string> KindNames = new()
     {
         ["statement"] = "كشف حساب", ["report_now"] = "تقرير فوري", ["report_schedule"] = "جدولة تقرير", ["vehicles_import"] = "إضافة مركبات",
-        ["wallets"] = "أرصدة المحافظ", ["transfer"] = "توزيع رصيد", ["chat"] = "محادثة",
-        ["portal_view"] = "خدمة من البوابة", ["portal_action"] = "إجراء في البوابة"
+        ["wallets"] = "أرصدة المحافظ", ["transfer"] = "تعديل الرصيد", ["chat"] = "محادثة",
+        ["driver_add"] = "إضافة سائق"
     };
     public static string StatusLabel(string s) => s switch
     {

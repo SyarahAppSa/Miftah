@@ -57,7 +57,7 @@ builder.Services.AddScoped<StatementService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<TransferService>();
-builder.Services.AddScoped<PortalService>();
+builder.Services.AddScoped<DriverService>();
 builder.Services.AddScoped<ChatService>();
 builder.Services.AddScoped<AdminService>();
 if (cfg.GetValue("Workers:Enabled", true))
@@ -170,7 +170,15 @@ static object Me(UserCtx u) => new
     user = new { id = u.UserId, name = u.S.UserName, role = u.S.Role }, company = new { id = u.CompanyId, name = u.S.CompanyName },
     assistantName = $"مفتاح | {u.S.CompanyName}", permissions = u.Perms, branches = u.Branches, branchScope = u.Scope,
     pilot = u.Company.PilotEnabled, services = u.Company.Services.Split(','),
-    menu = PortalCatalog.Menu(p => p is null || u.Can(p))
+    // خدمات مفتاح الخمس: متاحة إن كانت مفعّلة للشركة وتشملها صلاحية الموظف في سيارة آب
+    menu = new[]
+    {
+        new { key = "statement", ok = u.Company.Has("statement") && u.Can(Perm.StatementView) },
+        new { key = "report", ok = u.Company.Has("reports") && u.Can(Perm.ReportsView) },
+        new { key = "vehicles", ok = u.Company.Has("vehicles") && u.Can(Perm.VehiclesCreate) },
+        new { key = "driver", ok = u.Company.Has("drivers") && u.Can(DriverService.Perm) },
+        new { key = "transfer", ok = u.Company.Has("transfers") && u.Can(Perm.BalanceTransfer) },
+    }
 };
 
 var api = app.MapGroup("/api");
@@ -199,23 +207,14 @@ api.MapGet("/statement.xlsx", async (HttpContext ctx, DateOnly from, DateOnly to
     await audit.WriteAsync(u.UserId, "customer", "statement.download", $"{from}..{to} {branch ?? "all"}", u.CompanyId, ct: ct);
     return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
 });
-api.MapGet("/portal/{key}.xlsx", async (HttpContext ctx, string key, DateOnly? from, DateOnly? to, string? branch, string? q, PortalService svc, CancellationToken ct) =>
-{
-    var (bytes, name) = await svc.ExcelAsync(await U(ctx), key, from, to, branch, q, ct);
-    return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
-});
-api.MapPost("/portal/{key}", async (HttpContext ctx, string key, PortalQuery b, Requests rq, PortalService svc, CancellationToken ct) =>
+api.MapPost("/drivers/preview", async (HttpContext ctx, DriverBody b, Requests rq, DriverService svc, CancellationToken ct) =>
 {
     var u = await U(ctx);
     if (!u.Company.PilotEnabled) throw new AppError(403, "pilot_off", "مفتاح غير مفعّل لشركتك.");
-    var r = await rq.NewAsync(u, "portal_view", "button", null, "button", ct);
-    return Results.Ok(await svc.ViewAsync(u, r, key, b.From, b.To, b.Branch, b.Q, ct));
-});
-api.MapPost("/portal-actions/preview", async (HttpContext ctx, PortalService.ActionInput b, PortalService svc, CancellationToken ct) =>
-{
-    var u = await U(ctx);
-    if (!u.Company.PilotEnabled) throw new AppError(403, "pilot_off", "مفتاح غير مفعّل لشركتك.");
-    return Results.Ok(await svc.PreviewAsync(u, b, ct));
+    Request r;
+    if (b.RequestId is { } rid && (r = await rq.GetOwnAsync(u, rid, ct)).Kind == "driver_add" && r.Status == "preview") { }
+    else r = await rq.NewAsync(u, "driver_add", "button", null, "button", ct);
+    return Results.Ok(await svc.PreviewAsync(u, r, new DriverService.DriverInput(b.Name, b.Phone, b.BranchId, b.Plate), ct));
 });
 api.MapGet("/report.xlsx", async (HttpContext ctx, DateOnly? from, DateOnly? to, string? branch, string? plate, ReportService svc, AuditLog audit, CancellationToken ct) =>
 {
@@ -304,7 +303,7 @@ api.MapPost("/transfers/preview", async (HttpContext ctx, TransferBody b, Reques
     return Results.Ok(await svc.PreviewAsync(u, r, new NewTransfer(b.From, b.To, b.Amount), ct));
 });
 
-api.MapPost("/requests/{id:guid}/confirm", async (HttpContext ctx, Guid id, Requests rq, ReportService reports, TransferService transfers, PortalService portal, CancellationToken ct) =>
+api.MapPost("/requests/{id:guid}/confirm", async (HttpContext ctx, Guid id, Requests rq, ReportService reports, TransferService transfers, DriverService drivers, CancellationToken ct) =>
 {
     var u = await U(ctx);
     var r = await rq.GetOwnAsync(u, id, ct);
@@ -312,7 +311,7 @@ api.MapPost("/requests/{id:guid}/confirm", async (HttpContext ctx, Guid id, Requ
     {
         "report_schedule" => Results.Ok(await reports.ConfirmAsync(u, r, ct)),
         "transfer" => Results.Ok(await transfers.ConfirmAsync(u, r, ct)),
-        "portal_action" => Results.Ok(await portal.ConfirmAsync(u, r, ct)),
+        "driver_add" => Results.Ok(await drivers.ConfirmAsync(u, r, ct)),
         _ => throw new AppError(400, "bad_request", "هذا الطلب لا يحتاج اعتمادًا.")
     };
 });
@@ -410,7 +409,7 @@ public partial class Program;
 public record ManualBody(Guid? RequestId, List<Dictionary<string, string?>>? Vehicles);
 public record BranchBody(string? BranchId);
 public record ExchangeBody(string? Code);
-public record PortalQuery(DateOnly? From, DateOnly? To, string? Branch, string? Q);
+public record DriverBody(Guid? RequestId, string? Name, string? Phone, string? BranchId, string? Plate);
 public record PeriodBody(DateOnly? From, DateOnly? To, string? Branch, string? Plate = null);
 public record SendBody(int[]? RecipientIds, string? Channel);
 public record SchedulePreviewBody(Guid? RequestId, ScheduleInput Input);

@@ -28,16 +28,15 @@ using (var scope = app.Services.CreateScope())
     }
     else
     {
-        // قاعدة المحاكي بيانات اختبار فقط: إن كانت بمخطط أقدم (بلا حقول نموذج المركبات) تُعاد من الصفر
-        // (أو بلا جداول خدمات البوابة الأخرى) تُعاد من الصفر
+        // قاعدة المحاكي بيانات اختبار فقط: إن كانت بمخطط آخر (بلا جدول السائقين أو بجداول خدمات أُزيلت) تُعاد من الصفر
         if (await db.Database.CanConnectAsync() && await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'Vehicles'").SingleAsync() > 0
-            && (await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE table_name = 'Vehicles' AND column_name = 'GroupId'").SingleAsync() == 0
-                || await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'Tickets'").SingleAsync() == 0))
+            && (await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'Drivers'").SingleAsync() == 0
+                || await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name IN ('Tickets','Stations','Trips')").SingleAsync() > 0))
             await db.Database.EnsureDeletedAsync();
         await db.Database.EnsureCreatedAsync();
     }
     await Seed.RunAsync(db);
-    await PortalData.SeedAsync(db);
+    await Drivers.SeedAsync(db);
 }
 
 var cfg = app.Configuration;
@@ -226,7 +225,7 @@ v1.MapPost("/companies/{cid}/transfers", async (string cid, TransferBody body, H
     });
 });
 
-PortalData.Map(v1);
+Drivers.Map(v1);
 
 // ---------- أدوات بيئة الاختبار فقط ----------
 if (allowDev)

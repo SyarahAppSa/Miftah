@@ -4,8 +4,8 @@ using MiftahBiz.Api.Assist;
 namespace MiftahBiz.Tests;
 
 /// <summary>
-/// الملاحظات الأربع: تقرير مركبة برقم اللوحة، Excel مرتب بهوية سيارة آب وأعلى المركبات استهلاكًا بالأصفر،
-/// وقائمة خدمات بوابة الشركات (عرض + تنزيل + إجراءات بمعاينة ثم اعتماد) بصلاحيات الموظف ونطاقه.
+/// خدمات مفتاح الخمس: كشف الحساب، تقرير الاستهلاك (ومنه تقرير مركبة برقم اللوحة)، إضافة المركبات، إضافة سائق، تعديل الرصيد.
+/// وملفات Excel مرتبة بهوية سيارة آب والأعلى استهلاكًا بالأصفر.
 /// </summary>
 public class A5_ServicesTests(Platform P) : IClassFixture<Platform>
 {
@@ -31,7 +31,7 @@ public class A5_ServicesTests(Platform P) : IClassFixture<Platform>
     static Intent Parse(string t) => IntentParser.Parse(t, [new MiftahBiz.Api.Syarah.Branch("B-11", "فرع الرياض", "الرياض"), new MiftahBiz.Api.Syarah.Branch("B-12", "فرع جدة", "جدة")], Today);
 
     [Fact]
-    public void Plates_and_portal_services_are_understood_from_free_text()
+    public void Plates_and_the_five_services_are_understood_from_free_text()
     {
         var a = Parse("كم استهلاك السيارة ن ه و 2268 الشهر الماضي");
         Assert.Equal("report", a.Service);
@@ -39,11 +39,11 @@ public class A5_ServicesTests(Platform P) : IClassFixture<Platform>
         Assert.Equal("2268", Parse("ابي تقرير عن سيارة رقم 2268").Plate);
         Assert.True(Parse("ابي تقرير عن سيارة").AskVehicle);
 
-        Assert.Equal("drivers", Parse("ابي اشوف السائقين").PortalKey);
-        Assert.Equal("stations_ban", Parse("ابغى احظر محطة").PortalKey);
-        Assert.Equal("odometer", Parse("تقرير الكيلومتر الشهر الماضي").PortalKey);
-        Assert.Equal("tax", Parse("فواتير الزكاة").PortalKey);
-        Assert.Null(Parse("ابي اضيف سياره").PortalKey); // الإضافة تبقى في خدمة المركبات
+        Assert.Equal("driver", Parse("ابي اضيف سواق جديد").Service);
+        Assert.Equal("transfer", Parse("عدل الرصيد").Service);
+        Assert.Equal("transfer", Parse("حول رصيد من الرئيسية لفرع جدة").Service);
+        Assert.Equal("vehicles", Parse("ابي اضيف سياره").Service);
+        Assert.Null(Parse("ابغى احظر محطة").Service); // خارج خدمات مفتاح الخمس
     }
 
     [Fact]
@@ -113,80 +113,81 @@ public class A5_ServicesTests(Platform P) : IClassFixture<Platform>
     }
 
     [Fact]
-    public async Task Every_menu_service_opens_with_data_and_respects_permissions()
+    public async Task Miftah_offers_exactly_five_services_and_points_everything_else_to_the_portal()
     {
         var c = await P.Employee("U-1001");
         var me = await (await c.GetAsync("/api/me")).Json();
-        var keys = me.P("menu.groups").EnumerateArray()
-            .SelectMany(g => g.TryGetProperty("items", out var it) ? it.EnumerateArray() : Enumerable.Empty<System.Text.Json.JsonElement>())
-            .Select(i => i.S("key")).Where(k => MiftahBiz.Api.Services.PortalCatalog.Find(k) is not null).ToList();
-        Assert.True(keys.Count >= 17, string.Join(",", keys));
-        foreach (var k in keys)
+        Assert.Equal(["statement", "report", "vehicles", "driver", "transfer"], me.GetProperty("menu").EnumerateArray().Select(x => x.S("key")).ToArray());
+        Assert.All(me.GetProperty("menu").EnumerateArray(), x => Assert.True(x.GetProperty("ok").GetBoolean()));
+
+        // تعديل الرصيد مفعّل بلا تدخل من الأدمن
+        Assert.Equal("transfer_form", (await c.Chat("ابي اعدل الرصيد")).S("type"));
+        Assert.Equal("transfer_form", (await c.Chat(action: "transfer")).S("type"));
+        Assert.Equal("driver_form", (await c.Chat("ابي اضيف سائق")).S("type"));
+
+        // ما هو خارج الخدمات الخمس لا يُنفّذ — يوضح الخدمات المتاحة
+        foreach (var t in new[] { "ابغى احظر محطة", "فواتير الزكاة" })
         {
-            var (from, to) = LastMonth;
-            var v = await (await c.Post($"/api/portal/{k}", new { from, to })).Json();
-            Assert.Equal("portal_table", v.S("type"));
-            if (k != "support") Assert.True(v.GetProperty("rows").GetArrayLength() > 0, $"{k} is empty"); // التذاكر تبدأ فارغة
-            var x = await c.GetAsync($"/api/portal/{k}.xlsx?from={from}&to={to}");
-            Assert.Equal(200, x.Code());
-            using var wb = new XLWorkbook(await x.Content.ReadAsStreamAsync());
-            Assert.Contains("SyarahApp", wb.Worksheet(1).Cell(1, 1).GetString());
+            var r = await c.Chat(t);
+            Assert.Equal("text", r.S("type"));
+            Assert.Contains("البوابة", r.S("message"));
         }
-        // بالكتابة الحرة
-        var chat = await c.Chat("تقرير الكيلومتر الشهر الماضي");
-        Assert.Equal("portal_table", chat.S("type"));
-        Assert.True(chat.GetProperty("hotCount").GetInt32() > 0);
+        Assert.Equal(404, (await c.Post("/api/portal/drivers", new { })).Code());
 
-        // اطلاع فقط: لا يرى السائقين ولا الفواتير
-        var ro = await P.Employee("U-1004");
-        Assert.Equal(403, (await ro.Post("/api/portal/drivers", new { })).Code());
-        Assert.Equal(403, (await ro.Post("/api/portal/tax", new { })).Code());
-
-        // مدير فرع جدة: السائقين في فرعه فقط، والزكاة على مستوى الشركة ممنوعة
-        var m = await P.Employee("U-1003");
-        var d = await (await m.Post("/api/portal/drivers", new { })).Json();
-        Assert.All(d.GetProperty("rows").EnumerateArray(), r => Assert.Contains(r.GetProperty("cells").EnumerateArray(), x => x.ToString().Contains("جدة")));
-        Assert.Equal(403, (await m.Post("/api/portal/tax", new { })).Code());
-        Assert.Equal(403, (await m.Post("/api/portal/drivers", new { branch = "B-11" })).Code());
+        // الموظف بلا صلاحية «إدارة السائقين» يرى الزر غير متاح، ولا يفتح النموذج
+        var fin = await P.Employee("U-1002");
+        var fm = await (await fin.GetAsync("/api/me")).Json();
+        Assert.False(fm.GetProperty("menu").EnumerateArray().First(x => x.S("key") == "driver").GetProperty("ok").GetBoolean());
+        Assert.Equal(403, (await fin.Post("/api/chat", new { action = "driver" })).Code());
     }
 
     [Fact]
-    public async Task Portal_actions_need_preview_then_confirm_and_never_run_twice()
+    public async Task Adding_a_driver_needs_preview_then_confirm_and_never_runs_twice()
     {
         var c = await P.Employee("U-1001");
-        // حظر محطة
-        var sid = Convert.ToInt32(await P.SbxScalar("""select min("Id") from "Stations" s where not exists (select 1 from "Bans" b where b."StationId"=s."Id" and b."CompanyId"='C-1001')"""));
-        var pv = await (await c.Post("/api/portal-actions/preview", new { service = "stations_ban", action = "ban", input = new Dictionary<string, string> { ["stationId"] = sid.ToString(), ["reason"] = "اختبار" } })).Json();
-        Assert.Equal("portal_preview", pv.S("type"));
-        Assert.Equal(0L, Convert.ToInt64(await P.SbxScalar($"""select count(*) from "Bans" where "StationId"={sid} and "CompanyId"='C-1001'""")));
-        var id = pv.P("request.id").GetString();
-        var done = await (await c.Post($"/api/requests/{id}/confirm")).Json();
-        Assert.Equal("portal_done", done.S("type"));
-        Assert.Equal(409, (await c.Post($"/api/requests/{id}/confirm")).Code());
-        Assert.Equal(1L, Convert.ToInt64(await P.SbxScalar($"""select count(*) from "Bans" where "StationId"={sid} and "CompanyId"='C-1001'""")));
-        Assert.Equal(409, (await c.Post("/api/portal-actions/preview", new { service = "stations_ban", action = "ban", input = new Dictionary<string, string> { ["stationId"] = sid.ToString() } })).Code());
-        // إلغاء الحظر
-        var un = await (await c.Post("/api/portal-actions/preview", new { service = "stations_ban", action = "unban", input = new Dictionary<string, string> { ["stationId"] = sid.ToString() } })).Json();
-        await (await c.Post($"/api/requests/{un.P("request.id").GetString()}/confirm")).Json();
-        Assert.Equal(0L, Convert.ToInt64(await P.SbxScalar($"""select count(*) from "Bans" where "StationId"={sid} and "CompanyId"='C-1001'""")));
+        var form = await c.Chat(action: "driver");
+        Assert.Equal("driver_form", form.S("type"));
+        var rid = form.P("request.id").GetString();
 
-        // إضافة سائق: يتحقق من الجوال، وبعد الاعتماد يظهر في سيارة آب
-        Assert.Equal(422, (await c.Post("/api/portal-actions/preview", new { service = "drivers", action = "add_driver", input = new Dictionary<string, string> { ["name"] = "سائق تجربة", ["phone"] = "123", ["branchId"] = "B-12" } })).Code());
+        // تحقق الحقول قبل المعاينة
+        Assert.Equal(422, (await c.Post("/api/drivers/preview", new { requestId = rid, name = "سائق تجربة", phone = "123", branchId = "B-12" })).Code());
+        Assert.Equal(422, (await c.Post("/api/drivers/preview", new { requestId = rid, name = "سائق تجربة", phone = "0551234567", branchId = "B-12", plate = "0001" })).Code());
+
+        // مركبة في الفرع بلا سائق نشط
+        var car = await P.SbxRow("""
+            select v."PlateDisplay", v."Id" from "Vehicles" v where v."BranchId"='B-12' and v."CompanyId"='C-1001'
+              and not exists (select 1 from "Drivers" d where d."VehicleId"=v."Id" and d."Status"='active') order by v."Id" limit 1
+            """);
+        Assert.NotNull(car);
         var phone = "05" + Random.Shared.Next(10000000, 99999999);
-        var dp = await (await c.Post("/api/portal-actions/preview", new { service = "drivers", action = "add_driver", input = new Dictionary<string, string> { ["name"] = "سائق تجربة", ["phone"] = phone, ["branchId"] = "B-12" } })).Json();
-        var dd = await (await c.Post($"/api/requests/{dp.P("request.id").GetString()}/confirm")).Json();
-        Assert.StartsWith("D-", dd.S("refNo"));
-        Assert.Equal(1L, Convert.ToInt64(await P.SbxScalar("""select count(*) from "Drivers" where "Phone" = @p0""", "+966" + phone[1..])));
+        var pv = await (await c.Post("/api/drivers/preview", new { requestId = rid, name = "سائق تجربة", phone, branchId = "B-12", plate = car[0] })).Json();
+        Assert.Equal("driver_preview", pv.S("type"));
+        Assert.Equal(rid, pv.P("request.id").GetString());
+        Assert.Contains(pv.GetProperty("lines").EnumerateArray(), l => l[1].GetString() == car[0]);
+        Assert.Equal(0L, Convert.ToInt64(await P.SbxScalar("""select count(*) from "Drivers" where "Phone" = @p0""", "+966" + phone[1..])));
 
-        // مدير الفرع لا يضيف سائقًا لفرع غيره، واطلاع فقط لا يحظر
+        var done = await (await c.Post($"/api/requests/{rid}/confirm")).Json();
+        Assert.Equal("driver_done", done.S("type"));
+        Assert.StartsWith("D-", done.S("refNo"));
+        Assert.Equal(409, (await c.Post($"/api/requests/{rid}/confirm")).Code());
+        var row = await P.SbxRow($"""select "BranchId", "VehicleId", "Source" from "Drivers" where "Phone" = '+966{phone[1..]}'""");
+        Assert.Equal(["B-12", car[1], "miftah"], row);
+
+        // انقطاع بعد التنفيذ في سيارة آب: الإعادة تسأل عن النتيجة ولا تضيف مرتين
+        var phone2 = "05" + Random.Shared.Next(10000000, 99999999);
+        var f2 = await c.Chat(action: "driver");
+        var p2 = await (await c.Post("/api/drivers/preview", new { requestId = f2.P("request.id").GetString(), name = "سائق ثان", phone = phone2, branchId = "B-11" })).Json();
+        await P.Fault("POST /v1/companies/C-1001/drivers", "after_commit", 1);
+        var lost = await (await c.Post($"/api/requests/{p2.P("request.id").GetString()}/confirm")).Json();
+        Assert.True(lost.GetProperty("retry").GetBoolean());
+        var again = await (await c.Post($"/api/requests/{p2.P("request.id").GetString()}/confirm")).Json();
+        Assert.StartsWith("D-", again.S("refNo"));
+        Assert.Equal(1L, Convert.ToInt64(await P.SbxScalar("""select count(*) from "Drivers" where "Phone" = @p0""", "+966" + phone2[1..])));
+
+        // مدير فرع جدة لا يضيف سائقًا لفرع آخر، والاطلاع فقط لا يضيف
         var m = await P.Employee("U-1003");
-        Assert.Equal(403, (await m.Post("/api/portal-actions/preview", new { service = "drivers", action = "add_driver", input = new Dictionary<string, string> { ["name"] = "سائق آخر", ["phone"] = "0551234567", ["branchId"] = "B-11" } })).Code());
+        Assert.Equal(403, (await m.Post("/api/drivers/preview", new { name = "سائق آخر", phone = "0551234567", branchId = "B-11" })).Code());
         var ro = await P.Employee("U-1004");
-        Assert.Equal(403, (await ro.Post("/api/portal-actions/preview", new { service = "stations_ban", action = "ban", input = new Dictionary<string, string> { ["stationId"] = sid.ToString() } })).Code());
-
-        // تذكرة دعم
-        var tp = await (await c.Post("/api/portal-actions/preview", new { service = "support", action = "ticket", input = new Dictionary<string, string> { ["subject"] = "مشكلة تعبئة", ["body"] = "المحطة رفضت البطاقة اليوم" } })).Json();
-        var td = await (await c.Post($"/api/requests/{tp.P("request.id").GetString()}/confirm")).Json();
-        Assert.False(string.IsNullOrEmpty(td.S("refNo")));
+        Assert.Equal(403, (await ro.Post("/api/drivers/preview", new { name = "سائق آخر", phone = "0551234567", branchId = "B-11" })).Code());
     }
 }

@@ -9,8 +9,18 @@ const PERIOD = { daily: 'يومي', weekly: 'أسبوعي', monthly: 'شهري' 
 const ICON = {
   statement: '<svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M9 12h8M9 16h8M9 8h4"/></svg>',
   report: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-  vehicles: '<svg viewBox="0 0 24 24"><path d="M3 13l2-6h14l2 6v5h-3v-2H6v2H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>'
+  vehicles: '<svg viewBox="0 0 24 24"><path d="M3 13l2-6h14l2 6v5h-3v-2H6v2H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>',
+  driver: '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+  transfer: '<svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>'
 };
+// خدمات مفتاح الخمس
+const SERVICES = [['statement', 'كشف الحساب'], ['report', 'تقرير الاستهلاك'], ['vehicles', 'إضافة مركبات'], ['driver', 'إضافة سائق'], ['transfer', 'تعديل الرصيد']];
+function servicesHtml() {
+  const ok = k => !me?.menu || me.menu.find(x => x.key === k)?.ok !== false;
+  return `<div class="quick five">${SERVICES.map(([k, n]) => ok(k)
+    ? `<button data-go-act="${k}">${ICON[k]}${n}</button>`
+    : `<button class="off" disabled title="غير متاحة لك: صلاحيتك في سيارة آب لا تشملها أو غير مفعّلة لشركتك">${ICON[k]}${n}</button>`).join('')}</div>`;
+}
 
 // ---------------- الجلسة ----------------
 async function start() {
@@ -39,13 +49,7 @@ async function start() {
   $('#q').disabled = false; $('#send').disabled = false;
   const first = me.user.name.split(' ')[0];
   $('#menu').hidden = false;
-  const w = bot(`<p>هلا ${esc(first)} 👋 أنا <b>${esc(me.assistantName)}</b>. اختر خدمة أو اكتب طلبك بالطريقة اللي تناسبك.</p>
-    <div class="quick">
-      <button data-go-act="statement">${ICON.statement}استخرج كشف حساب</button>
-      <button data-go-act="report">${ICON.report}جدول تقرير</button>
-      <button data-go-act="vehicles">${ICON.vehicles}أضف مركبات</button>
-    </div>
-    <p class="sub" style="margin-top:12px">وكل خدمات بوابة الشركات:</p>${menuHtml(me.menu)}`);
+  bot(`<p>هلا ${esc(first)} 👋 أنا <b>${esc(me.assistantName)}</b>. اختر خدمة أو اكتب طلبك بالطريقة اللي تناسبك.</p>${servicesHtml()}`);
   area = 'menu';
 }
 // وضع البوت (صفحة مستقلة بملء الشاشة): زر الإغلاق يصبح «خروج»
@@ -64,8 +68,9 @@ function typing() { const d = document.createElement('div'); d.className = 'typi
 // الخدمة المعروضة الآن: إذا انتقل العميل لخدمة أخرى (من القائمة أو بالكتابة) تُزال بطاقات الخدمة السابقة ويُفتح الجديد مباشرة
 let area = null;
 const AREA = { statement: 'statement', report: 'report', schedule_form: 'report', schedule_preview: 'report', schedule_saved: 'report', report_sent: 'report',
-  import_start: 'vehicles', import: 'vehicles', wallets: 'wallets', transfer_form: 'wallets', transfer_preview: 'wallets', transfer_status: 'wallets' };
-const areaOf = c => c.type?.startsWith('portal_') ? 'portal:' + (c.service?.key || c.service) : AREA[c.type] || null;
+  import_start: 'vehicles', import: 'vehicles', wallets: 'wallets', transfer_form: 'wallets', transfer_preview: 'wallets', transfer_status: 'wallets',
+  driver_form: 'driver', driver_preview: 'driver', driver_done: 'driver' };
+const areaOf = c => AREA[c.type] || null;
 async function ask(body, label) {
   const mark = label ? mine(label) : null;
   const t = typing();
@@ -107,7 +112,7 @@ function state(r) {
     completed: r.kind === 'statement' || r.kind === 'report_now' || r.kind === 'wallets' ? 'مكتمل — من نظام سيارة آب' : 'محفوظة',
     partial: 'اكتملت جزئيًا', failed: 'متعثرة', cancelled: 'ملغاة'
   }[r.status] || r.statusLabel;
-  const ref = r.syarahRef ? ` · ${r.kind === 'report_schedule' ? 'رقم الجدول' : r.kind === 'statement' ? 'مرجع الكشف' : 'رقم العملية'} ${esc(r.syarahRef)}` : '';
+  const ref = r.syarahRef ? ` · ${r.kind === 'report_schedule' ? 'رقم الجدول' : r.kind === 'statement' ? 'مرجع الكشف' : r.kind === 'driver_add' ? 'رقم السائق' : r.kind === 'transfer' ? 'رقم الحركة' : 'رقم العملية'} ${esc(r.syarahRef)}` : '';
   return `<div class="state ${esc(r.status)}" data-testid="state"><span class="dot"></span>${esc(label)}${ref}</div><span class="muted mini"> · طلب ${esc(r.ref)}</span>`;
 }
 
@@ -122,12 +127,12 @@ function render(c) {
     case 'import_start': return importStart(c);
     case 'import': return importCard(c);
     case 'wallets': return wallets(c);
-    case 'portal_table': return portalTable(c);
-    case 'portal_preview': return portalPreview(c);
-    case 'portal_done': return portalDone(c);
+    case 'driver_form': return driverForm(c);
+    case 'driver_preview': return driverPreview(c);
+    case 'driver_done': return driverDone(c);
     case 'transfer_form': return transferForm(c);
     case 'transfer_preview': return transferPreview(c);
-    case 'transfer_status': return bot(`${state(c.request)}<h3>توزيع الرصيد</h3>${c.request.status === 'completed' ? `<p>نُفّذ في سيارة آب. رقم الحركة <b>${esc(c.request.syarahRef)}</b></p>` : `<p>${esc(c.request.error || 'قيد التنفيذ، سنتحقق من النتيجة.')}</p>`}`);
+    case 'transfer_status': return bot(`${state(c.request)}<h3>تعديل الرصيد</h3>${c.request.status === 'completed' ? `<p>نُفّذ في سيارة آب. رقم الحركة <b>${esc(c.request.syarahRef)}</b></p>` : `<p>${esc(c.request.error || 'قيد التنفيذ، سنتحقق من النتيجة.')}</p>`}`);
     default: return bot(`<p>${esc(JSON.stringify(c))}</p>`);
   }
 }
@@ -478,149 +483,77 @@ function importCard(c, el) {
 
 // ---------------- الأرصدة والتوزيع (مرحلة التوسع) ----------------
 function wallets(c) {
-  return bot(`${state(c.request)}<h3>أرصدة المحافظ</h3><div class="kv">${c.wallets.map(w => `<div><span>${esc(w.name)}</span><b>${sar(w.balance)}</b></div>`).join('')}</div>${c.canTransfer ? `<div class="actions"><button class="small" data-say="وزع رصيد">وزّع رصيد</button></div>` : ''}`);
+  return bot(`${state(c.request)}<h3>أرصدة المحافظ</h3><div class="kv">${c.wallets.map(w => `<div><span>${esc(w.name)}</span><b>${sar(w.balance)}</b></div>`).join('')}</div>${c.canTransfer ? `<div class="actions"><button class="small" data-act="transfer">عدّل الرصيد</button></div>` : ''}`);
 }
 function transferForm(c) {
   const w = c.wallets.wallets;
   const sel = n => `<select name="${n}">${w.map(x => `<option value="${x.id}">${esc(x.name)} — ${sar(x.balance)}</option>`).join('')}</select>`;
-  const d = bot(`${state(c.request)}<h3>توزيع رصيد</h3><form class="tf"><div class="row2"><div><label>من</label>${sel('from')}</div><div><label>إلى</label>${sel('to')}</div></div><label>المبلغ (ريال)</label><input type="number" name="amount" min="1" step="0.01" required><div class="actions"><button class="primary">معاينة</button></div></form>`);
+  const d = bot(`${state(c.request)}<h3>تعديل الرصيد</h3><p class="sub">انقل رصيدًا بين المحفظة الرئيسية والفروع.</p><form class="tf"><div class="row2"><div><label>من</label>${sel('from')}</div><div><label>إلى</label>${sel('to')}</div></div><label>المبلغ (ريال)</label><input type="number" name="amount" min="1" step="0.01" required><div class="actions"><button class="primary">معاينة</button></div></form>`);
   d.querySelector('.tf').to.selectedIndex = Math.min(1, w.length - 1);
   d.querySelector('.tf').addEventListener('submit', e => { e.preventDefault(); const f = e.target; busy(f.querySelector('button'), async () => render(await api('POST', '/api/transfers/preview', { requestId: c.request.id, from: f.from.value, to: f.to.value, amount: +f.amount.value }))); });
 }
 function transferPreview(c) {
-  const d = bot(`${state(c.request)}<h3>معاينة التوزيع</h3><div class="kv">
+  const d = bot(`${state(c.request)}<h3>معاينة تعديل الرصيد</h3><div class="kv">
     <div><span>المصدر</span><b>${esc(c.from.name)}</b><span>${sar(c.from.before)} ← ${sar(c.from.after)}</span></div>
     <div><span>الوجهة</span><b>${esc(c.to.name)}</b><span>${sar(c.to.before)} ← ${sar(c.to.after)}</span></div>
     <div class="wide"><span>المبلغ</span><b>${sar(c.amount)} ريال</b></div></div>
     <p class="sub">يُعاد التحقق من الرصيد والصلاحية لحظة التنفيذ عبر المسار المالي في سيارة آب.</p>
-    <div class="actions"><button class="primary ok">أؤكد التوزيع</button><button class="no">إلغاء</button></div>`);
+    <div class="actions"><button class="primary ok">أؤكد تعديل الرصيد</button><button class="no">إلغاء</button></div>`);
   d.querySelector('.ok').addEventListener('click', e => busy(e.target, async () => { d.querySelector('.actions').remove(); render(await api('POST', `/api/requests/${c.request.id}/confirm`)); }));
   d.querySelector('.no').addEventListener('click', e => busy(e.target, async () => { await api('POST', `/api/requests/${c.request.id}/cancel`); d.querySelector('.actions').innerHTML = '<span class="muted">أُلغي.</span>'; }));
 }
 
 start();
 
-// ---------------- قائمة الخدمات (مثل القائمة الجانبية في بوابة الشركات) ----------------
-const GICON = {
-  car: ICON.vehicles, report: ICON.report,
-  driver: '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
-  pump: '<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 9h6M14 9l3 3v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>',
-  route: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>',
-  invoice: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
-  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
-  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
-  blog: '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
-  help: '<svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v5H4zM17 14h3v5h-3z"/></svg>',
-  card: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h10"/></svg>',
-  offer: '<svg viewBox="0 0 24 24"><path d="M12 3l2.5 2.5H18v3.5L20.5 12 18 14.5V18h-3.5L12 20.5 9.5 18H6v-3.5L3.5 12 6 9.5V6h3.5z"/><path d="M9.5 14.5l5-5"/></svg>'
-};
-function menuHtml(m) {
-  if (!m) return '';
-  const item = x => x.ok
-    ? `<button type="button" class="mi" ${x.act ? `data-go-act="${esc(x.act)}"` : `data-go="${esc(x.key)}"`}>${esc(x.name)}</button>`
-    : `<button type="button" class="mi off" disabled title="صلاحيتك في سيارة آب لا تشمل هذه الخدمة">${esc(x.name)}</button>`;
-  return `<nav class="svcmenu" aria-label="خدمات البوابة">${m.groups.map(g => g.items.length === 1 && g.items[0].name === g.name
-    ? `<div class="mg one">${GICON[g.icon] || ''}${item(g.items[0])}</div>`
-    : `<details class="mg"><summary>${GICON[g.icon] || ''}<span>${esc(g.name)}</span></summary><div class="mis">${g.items.map(item).join('')}</div></details>`).join('')}</nav>`;
-}
+// ---------------- قائمة الخدمات: الخمس فقط ----------------
 function wireMenu(root) {
-  $$('[data-go]', root).forEach(b => b.addEventListener('click', () => go({ action: 'portal:' + b.dataset.go }, b.textContent.trim())));
   $$('[data-go-act]', root).forEach(b => b.addEventListener('click', () => go({ action: b.dataset.goAct }, b.textContent.trim())));
 }
-// اختيار خدمة من القائمة أو الأزرار السريعة: صفحة جديدة مباشرة (تُزال بطاقات الخدمة السابقة)
+// اختيار خدمة من القائمة أو الأزرار: صفحة جديدة مباشرة (تُزال بطاقات الخدمة السابقة)
 function go(body, label) { clearLog(); area = null; ask(body, label); }
 function clearLog() { log.replaceChildren(); }
 function showMenu() {
   clearLog(); area = 'menu';
-  bot(`<h3>الخدمات</h3><p class="sub">نفس خدمات بوابة الشركات — اختر الخدمة ومفتاح يسويها لك.</p>
-    <div class="quick">
-      <button data-go-act="statement">${ICON.statement}كشف الحساب</button>
-      <button data-go-act="report">${ICON.report}تقارير الاستهلاك</button>
-      <button data-go-act="vehicles">${ICON.vehicles}أضف مركبات</button>
-    </div>${menuHtml(me?.menu)}`);
+  bot(`<h3>الخدمات</h3><p class="sub">اختر الخدمة ومفتاح يسويها لك.</p>${servicesHtml()}`);
 }
 
-// ---------------- خدمة من البوابة: جدول + ملخص + Excel ----------------
-const pct = v => (Number(v ?? 0) * 100).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%';
-function fmtCell(v, f) {
-  if (v === null || v === undefined || v === '') return '<span class="muted">—</span>';
-  switch (f) {
-    case 'money': return sar(v);
-    case 'num': return num(v);
-    case 'int': return num(v, 0);
-    case 'pct': return pct(v);
-    case 'date': return esc(String(v).slice(0, 10));
-    case 'datetime': return esc(when(v));
-    case 'badge': return `<span class="pill ${/محظور|موقوف|مفتوحة/.test(v) ? 'warn' : /نشط|فعّال|مسموحة|صادرة|مُبلّغة|مغلقة/.test(v) ? 'ok' : 'brand'}">${esc(v)}</span>`;
-    default: return esc(v);
-  }
-}
-function portalTable(c) {
-  const s = c.service, f = c.filters;
-  const rowActs = c.actions.filter(a => a.kind === 'row'), formActs = c.actions.filter(a => a.kind === 'form');
-  const filters = s.period || s.branch || s.search ? `<form class="pf">
-      ${s.period ? `<div class="row2"><div><label>من</label><input type="date" name="from" value="${esc(f.from)}"></div><div><label>إلى</label><input type="date" name="to" value="${esc(f.to)}"></div></div>` : ''}
-      ${s.branch && c.branches ? `<label>الفرع</label><select name="branch">${c.branches.map(b => `<option value="${esc(b.id)}" ${b.id === f.branch ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>` : ''}
-      ${s.search ? `<label>بحث</label><input name="q" value="${esc(f.q || '')}" placeholder="${s.key === 'drivers' ? 'اسم السائق أو لوحة المركبة' : s.key === 'stations_ban' || s.key === 'locations' ? 'اسم المحطة أو المدينة' : 'رقم اللوحة أو الرمز'}" autocomplete="off">` : ''}
-      <div class="actions"><button class="primary small">اعرض</button></div></form>` : '';
-  const sums = c.sums.length && c.total > 1 ? `<div class="kv">${c.sums.map(x => `<div><span>${esc(x.label)}</span><b>${fmtCell(x.value, x.fmt === 'int' ? 'int' : x.fmt)}</b></div>`).join('')}<div><span>العدد</span><b>${num(c.total, 0)}</b></div></div>` : '';
-  const head = `<tr>${c.columns.map(k => `<th>${esc(k.label)}</th>`).join('')}${rowActs.length ? '<th></th>' : ''}</tr>`;
-  const body = c.rows.map(r => `<tr class="${r.hot ? 'hot' : ''}" data-id="${esc(r.id || '')}">${r.cells.map((v, i) => `<td>${fmtCell(v, c.columns[i].fmt)}</td>`).join('')}${rowActs.length ? `<td>${rowActs.filter(a => a.rowWhen === 'banned=' + r.banned).map(a => `<button class="small ra" data-a="${esc(a.key)}">${esc(a.label)}</button>`).join('')}</td>` : ''}</tr>`).join('');
-  const d = bot(`${state(c.request)}<div class="crumb">${esc(s.group)}${s.group !== s.name ? ' ‹ ' + esc(s.name) : ''}</div><h3>${esc(s.name)}</h3>
-    ${s.intro ? `<p class="sub">${esc(s.intro)}</p>` : ''}
-    ${filters ? `<details ${f.q ? 'open' : ''}><summary>${s.period ? `الفترة ${esc(f.from)} → ${esc(f.to)}` : 'بحث وتصفية'}${s.branch ? ' · ' + esc(c.branches?.find(b => b.id === f.branch)?.name || '') : ''}${f.q ? ' · «' + esc(f.q) + '»' : ''}</summary>${filters}</details>` : ''}
-    ${formActs.map(a => `<div class="actions"><button class="primary small fa" data-a="${esc(a.key)}">${esc(a.label)}</button></div><div class="fbox" data-for="${esc(a.key)}"></div>`).join('')}
-    ${sums}
-    ${c.hotCount && s.hotNote ? `<p class="note hotnote">${esc(s.hotNote)}</p>` : ''}
-    ${c.total ? `<div class="tablewrap"><table class="mini ptab"><thead>${head}</thead><tbody>${body}</tbody></table></div>${c.total > c.rows.length ? `<p class="muted mini">يعرض ${num(c.rows.length, 0)} من ${num(c.total, 0)} — الكل في ملف Excel.</p>` : ''}` : `<p class="muted">${esc(s.empty || 'لا توجد بيانات.')}</p>`}
-    <div class="actions">${c.total ? `<button class="dl">تنزيل Excel</button>` : ''}<button class="small back">كل الخدمات</button></div>`);
-  d.querySelector('.back').addEventListener('click', showMenu);
-  d.querySelector('.pf')?.addEventListener('submit', e => {
-    e.preventDefault(); const fd = new FormData(e.target);
-    busy(e.target.querySelector('button'), async () => render(await api('POST', '/api/portal/' + s.key, { from: fd.get('from') || null, to: fd.get('to') || null, branch: fd.get('branch') || null, q: fd.get('q') || null })));
+// ---------------- إضافة سائق ----------------
+function driverForm(c) {
+  const d = bot(`${state(c.request)}<h3>إضافة سائق</h3>
+    <form class="df"><div class="row2"><div><label>اسم السائق</label><input name="name" required maxlength="60"></div><div><label>الجوال</label><input name="phone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div></div>
+      <div class="row2"><div><label>الفرع</label><select name="branchId" required>${c.branches.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div><div><label>لوحة المركبة (اختياري)</label><input name="plate" placeholder="مثل: ح ك ص 1755"></div></div>
+      <p class="note">بيانات دخول السائق يرسلها نظام سيارة آب له برسالة نصية — لا تمر على مفتاح.</p>
+      <p class="err-line" hidden></p>
+      <div class="actions"><button class="primary">راجع قبل الإضافة</button></div></form>`);
+  const f = d.querySelector('.df');
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const input = Object.fromEntries(new FormData(f));
+    const el = f.querySelector('.err-line'); el.hidden = true;
+    const btn = f.querySelector('button.primary'); btn.disabled = true;
+    api('POST', '/api/drivers/preview', { requestId: c.request.id, ...input })
+      .then(p => { d.querySelector('.actions').remove(); render(p); }) // يبقى النموذج ظاهرًا فوق المعاينة
+      .catch(err => { el.textContent = err.message; el.hidden = false; })
+      .finally(() => { btn.disabled = false; });
   });
-  d.querySelector('.dl')?.addEventListener('click', e => busy(e.target, async () => {
-    const q = new URLSearchParams(); if (f.from) q.set('from', f.from); if (f.to) q.set('to', f.to); if (s.branch && f.branch && f.branch !== 'all') q.set('branch', f.branch); if (f.q) q.set('q', f.q);
-    const res = await api('GET', `/api/portal/${s.key}.xlsx?` + q, undefined, { blob: true });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(await res.blob()); a.download = `${s.name}${f.from ? '-' + f.from + '-' + f.to : ''}.xlsx`; a.click();
-    toast('تم التنزيل');
-  }));
-  // إجراء على صف (حظر / إلغاء حظر محطة)
-  $$('.ra', d).forEach(b => b.addEventListener('click', () => {
-    const tr = b.closest('tr'); const id = tr.dataset.id; const a = b.dataset.a;
-    tr.parentElement.querySelector('tr.fixrow')?.remove();
-    const fx = document.createElement('tr'); fx.className = 'fixrow';
-    fx.innerHTML = `<td colspan="${c.columns.length + 1}"><form class="rf">${a === 'ban' ? `<label>سبب الحظر (اختياري)</label><input name="reason" maxlength="120" placeholder="مثل: أسعار أعلى من المتفق عليه">` : ''}<div class="actions"><button class="primary small">راجع قبل التنفيذ</button><button type="button" class="small x">إلغاء</button></div></form></td>`;
-    tr.after(fx);
-    fx.querySelector('.x').addEventListener('click', () => fx.remove());
-    fx.querySelector('form').addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, async () => { render(await api('POST', '/api/portal-actions/preview', { service: s.key, action: a, input: { stationId: id, reason: e.target.reason?.value || null } })); fx.remove(); }); });
-  }));
-  // إجراء بنموذج (إضافة سائق، تذكرة دعم)
-  $$('.fa', d).forEach(b => b.addEventListener('click', () => {
-    const box = d.querySelector(`.fbox[data-for="${b.dataset.a}"]`); if (box.innerHTML) { box.innerHTML = ''; return; }
-    box.innerHTML = b.dataset.a === 'add_driver' ? `<form class="af"><div class="row2"><div><label>اسم السائق</label><input name="name" required maxlength="60"></div><div><label>الجوال</label><input name="phone" required inputmode="tel" placeholder="05xxxxxxxx" dir="ltr"></div></div>
-        <div class="row2"><div><label>الفرع</label><select name="branchId" required>${(c.form?.branches || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div><div><label>لوحة المركبة (اختياري)</label><input name="plate" placeholder="مثل: ح ك ص 1755"></div></div>
-        <p class="note">بيانات دخول السائق يرسلها نظام سيارة آب له برسالة نصية — لا تمر على مفتاح.</p><div class="actions"><button class="primary small">راجع قبل الإضافة</button></div></form>`
-      : `<form class="af"><label>الموضوع</label><input name="subject" required maxlength="120" placeholder="مثل: تعبئة مرفوضة في محطة"><label>التفاصيل</label><textarea name="body" required rows="3" maxlength="2000"></textarea><div class="actions"><button class="primary small">راجع قبل الإرسال</button></div></form>`;
-    box.querySelector('form').addEventListener('submit', e => {
-      e.preventDefault(); const input = Object.fromEntries(new FormData(e.target));
-      busy(e.submitter, async () => { render(await api('POST', '/api/portal-actions/preview', { service: s.key, action: b.dataset.a, input })); box.innerHTML = ''; });
-    });
-    box.querySelector('input,textarea').focus();
-  }));
+  f.name.focus();
 }
-function portalPreview(c) {
-  const d = bot(`${state(c.request)}<h3>${esc(c.title)}</h3>
+function driverPreview(c) {
+  const d = bot(`${state(c.request)}<h3>معاينة إضافة السائق</h3>
     <div class="kv">${c.lines.map(([k, v]) => `<div class="wide"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
-    ${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
-    <div class="actions"><button class="primary ok">اعتمد ونفّذ في سيارة آب</button><button class="no">إلغاء</button></div>`);
+    <p class="note">${esc(c.note)}</p>
+    <div class="actions"><button class="primary ok">اعتمد وأضف في سيارة آب</button><button class="no">إلغاء</button></div>`);
   d.querySelector('.ok').addEventListener('click', e => busy(e.target, async () => { d.querySelector('.actions').remove(); render(await api('POST', `/api/requests/${c.request.id}/confirm`)); }));
-  d.querySelector('.no').addEventListener('click', e => busy(e.target, async () => { await api('POST', `/api/requests/${c.request.id}/cancel`); d.querySelector('.actions').innerHTML = '<span class="muted">أُلغي — لم يُنفّذ شيء.</span>'; d.querySelector('.state').className = 'state cancelled'; d.querySelector('.state').innerHTML = '<span class="dot"></span>ملغاة'; }));
+  d.querySelector('.no').addEventListener('click', e => busy(e.target, async () => {
+    await api('POST', `/api/requests/${c.request.id}/cancel`);
+    d.querySelector('.actions').innerHTML = '<span class="muted">أُلغي — لم يُضف شيء.</span>';
+    const st = d.querySelector('.state'); st.className = 'state cancelled'; st.innerHTML = '<span class="dot"></span>ملغاة';
+  }));
 }
-function portalDone(c) {
+function driverDone(c) {
   const ok = c.request.status === 'completed';
-  const d = bot(`${state(c.request)}<h3>${esc(c.title)}</h3><p>${esc(c.message || '')}</p>${ok && c.refNo ? `<p class="sub">الرقم في سيارة آب: <b>${esc(c.refNo)}</b></p>` : ''}
-    <div class="actions">${c.retry ? '<button class="primary rt">أعد المحاولة</button>' : ''}<button class="small again">اعرض ${esc(c.service === 'drivers' ? 'السائقين' : c.service === 'support' ? 'تذكراتي' : 'المحطات')}</button></div>`);
+  const d = bot(`${state(c.request)}<h3>إضافة سائق</h3><p>${esc(c.message || '')}</p>
+    <div class="kv">${c.lines.map(([k, v]) => `<div class="wide"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="actions">${c.retry ? '<button class="primary rt">أعد المحاولة</button>' : ''}${ok ? '<button class="small" data-go-act="driver">أضف سائقًا آخر</button>' : ''}</div>`);
   d.querySelector('.rt')?.addEventListener('click', e => busy(e.target, async () => { d.querySelector('.actions').remove(); render(await api('POST', `/api/requests/${c.request.id}/confirm`)); }));
-  d.querySelector('.again').addEventListener('click', e => busy(e.target, async () => render(await api('POST', '/api/portal/' + c.service, {}))));
 }

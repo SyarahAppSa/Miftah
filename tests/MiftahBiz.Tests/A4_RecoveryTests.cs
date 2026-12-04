@@ -106,7 +106,7 @@ public class A4_RecoveryTests(Platform P) : IClassFixture<Platform>
     public async Task Balance_transfer_executes_once_despite_lost_reply_and_double_confirm()
     {
         var admin = await P.Staff("ADM-1");
-        await (await admin.PatchAsJsonAsync("/api/admin/companies/C-1001", new { services = new[] { "statement", "reports", "vehicles", "transfers" }, reason = "تجربة التوسع" })).Json();
+        await (await admin.PatchAsJsonAsync("/api/admin/companies/C-1001", new { services = new[] { "statement", "reports", "vehicles", "drivers", "transfers" }, reason = "تجربة التوسع" })).Json();
         var c = await P.Employee("U-1001");
         decimal Bal(System.Text.Json.JsonElement w, string id) => w.EnumerateArray().Single(x => x.S("id") == id).D("balance");
         var before = (await c.Chat(action: "wallets")).GetProperty("wallets");

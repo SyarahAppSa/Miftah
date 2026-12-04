@@ -5,7 +5,7 @@ import { $, $$, esc, num, sar, when, api, toast, busy } from '/common.js';
 const app = $('#app'), dlg = $('#dlg');
 let me = null, cfg = { testEnvironment: false }, timer = null;
 const isAdmin = () => me?.role === 'admin';
-const SERVICES = { statement: 'كشف الحساب', reports: 'التقارير', vehicles: 'إضافة المركبات', transfers: 'توزيع الرصيد (توسع)' };
+const SERVICES = { statement: 'كشف الحساب', reports: 'التقارير', vehicles: 'إضافة المركبات', drivers: 'إضافة سائق', transfers: 'تعديل الرصيد' };
 const ST = { completed: 'ok', partial: 'warn', failed: 'err', queued: 'brand', running: 'brand', preview: '', cancelled: '' };
 const RESOLVED = { button: 'زر', rules: 'قواعد', ai: 'نموذج', none: 'لم يُفهم' };
 const ICON = {

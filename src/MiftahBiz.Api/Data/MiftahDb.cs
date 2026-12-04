@@ -61,7 +61,7 @@ public class CompanySettings
     public string Id { get; set; } = "";            // رقم الشركة في سيارة آب
     public string Name { get; set; } = "";
     public bool PilotEnabled { get; set; }
-    public string Services { get; set; } = "statement,reports,vehicles";
+    public string Services { get; set; } = "statement,reports,vehicles,drivers,transfers";
     public decimal CostCapSar { get; set; } = 150;
     public bool AllowAi { get; set; } = true;
     public bool AllowAiFallback { get; set; } = true;
