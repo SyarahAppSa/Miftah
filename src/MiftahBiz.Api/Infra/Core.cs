@@ -52,10 +52,10 @@ public static class Money
 /// <summary>مفاتيح التشغيل ولوحة الطوارئ: إيقاف ميزة، الصيانة، مزود الذكاء الأساسي، سقف التكلفة العام، إعدادات النماذج</summary>
 public class Controls(MiftahDb db)
 {
-    public static readonly string[] Features = ["statement", "reports", "vehicles", "transfers", "ai", "sending", "scheduler"];
+    public static readonly string[] Features = ["statement", "reports", "vehicles", "vehicle_photo", "transfers", "ai", "sending", "scheduler"];
     public static readonly Dictionary<string, string> FeatureNames = new()
     {
-        ["statement"] = "كشف الحساب", ["reports"] = "تقارير الاستهلاك", ["vehicles"] = "إضافة المركبات", ["transfers"] = "توزيع الرصيد",
+        ["statement"] = "كشف الحساب", ["reports"] = "تقارير الاستهلاك", ["vehicles"] = "إضافة المركبات", ["vehicle_photo"] = "قراءة صور الاستمارات", ["transfers"] = "توزيع الرصيد",
         ["ai"] = "فهم الرسائل بالذكاء الاصطناعي", ["sending"] = "إرسال الإيميل وواتساب", ["scheduler"] = "تشغيل التقارير المجدولة"
     };
     public async Task<bool> FeatureAsync(string f, CancellationToken ct = default) =>

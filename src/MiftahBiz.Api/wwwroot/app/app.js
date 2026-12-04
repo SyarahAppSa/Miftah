@@ -307,7 +307,8 @@ function wireVehicleFields(box) {
   };
   box.querySelector('details.more')?.addEventListener('toggle', async e => {
     if (!e.target.open || man.dataset.loaded) return;
-    const M = await makers(); man.dataset.loaded = '1'; const cur = man.dataset.cur;
+    man.dataset.loaded = '1';
+    const M = await makers(); const cur = man.dataset.cur;
     man.innerHTML = `<option value="">—</option>` + M.manufacturers.map(m => { const v = `${m.id} - ${m.name}`; return `<option value="${esc(v)}" ${v === cur || m.name === cur ? 'selected' : ''}>${esc(m.name)}</option>`; }).join('');
     fillModels(M); man.addEventListener('change', () => { mod.dataset.cur = ''; fillModels(M); });
   });
@@ -327,33 +328,64 @@ function importStart(c) {
   const max = st.maxRows || 200, maxManual = st.maxManual || 20;
   const branchPick = branches.length > 1 ? `<label>الفرع اللي تنضاف له المركبات</label><select name="branchId" required><option value="">اختر الفرع</option>${branches.map(x => `<option value="${esc(x.id)}" ${x.id === st.defaultBranch ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '';
   const d = bot(`${state(c.request)}<h3>إضافة مركبات</h3>
-    <div class="seg" role="tablist"><button type="button" class="on" data-m="x" role="tab" aria-selected="true">من ملف Excel</button><button type="button" data-m="m" role="tab" aria-selected="false">يدويًا</button></div>
+    <div class="seg" role="tablist"><button type="button" class="on" data-m="x" role="tab" aria-selected="true">من ملف Excel</button><button type="button" data-m="p" role="tab" aria-selected="false">من صورة الاستمارة</button><button type="button" data-m="m" role="tab" aria-selected="false">يدويًا</button></div>
     <form class="up">
       <ol class="steps"><li><a class="btn small" href="/api/imports/template.xlsx" download>حمّل نموذج سيارة آب</a></li>
         <li>عبّي المركبات في ورقة «Vehicles» — حتى <b>${max}</b> مركبة، ولا تغيّر أسماء الأعمدة.</li><li>ارفعه هنا، وأعرض لك الصحيحة والمكررة واللي تحتاج تصحيح قبل أي حفظ.</li></ol>
       ${branchPick}
       <input type="file" name="file" accept=".xlsx" required aria-label="ملف المركبات">
       <div class="actions"><button class="primary">ارفع وراجع</button></div></form>
+    <form class="pho" hidden><p class="sub">صوّر رخصة السير (الاستمارة) أو ارفع صورتها — صورة لكل مركبة. أقرأ منها رقم الهيكل واللوحة والماركة والطراز والسنة واللون، وتراجعها وتكمّل الباقي قبل الحفظ. لا تُحفظ الصورة.</p>
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp" multiple required aria-label="صور الاستمارات">
+      <div class="actions"><button class="primary">اقرأ الصور</button></div><div class="phst" aria-live="polite"></div></form>
     <form class="man" hidden><p class="sub">لمركبة أو أكثر بدون ملف (حتى ${maxManual}). نفس حقول نموذج سيارة آب، وتراجعها قبل الحفظ.</p>
       <div class="mrows"></div>
       <div class="actions"><button type="button" class="small add">+ مركبة أخرى</button><button class="primary">راجع قبل الحفظ</button></div></form>`);
-  const up = d.querySelector('.up'), man = d.querySelector('.man'), rows = d.querySelector('.mrows');
+  const up = d.querySelector('.up'), man = d.querySelector('.man'), pho = d.querySelector('.pho'), rows = d.querySelector('.mrows');
+  const showTab = m => {
+    d.querySelectorAll('.seg button').forEach(x => { x.classList.toggle('on', x.dataset.m === m); x.setAttribute('aria-selected', x.dataset.m === m); });
+    up.hidden = m !== 'x'; man.hidden = m !== 'm'; pho.hidden = m !== 'p';
+  };
   d.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
-    d.querySelectorAll('.seg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
-    up.hidden = b.dataset.m !== 'x'; man.hidden = b.dataset.m !== 'm';
+    showTab(b.dataset.m);
     if (!man.hidden && !rows.children.length) addRow();
   }));
+  pho.addEventListener('submit', async e => {
+    e.preventDefault();
+    const files = [...pho.image.files].slice(0, maxManual); const stat = pho.querySelector('.phst'); let ok = 0; const fails = [];
+    await busy(e.submitter, async () => {
+      for (const [i, file] of files.entries()) {
+        stat.textContent = `أقرأ الصورة ${i + 1} من ${files.length}…`;
+        const fd = new FormData(); fd.append('image', file); fd.append('requestId', c.request.id);
+        try {
+          const r = await api('POST', '/api/imports/photo', fd);
+          // أول صف فارغ يُستبدل، وإلا يُضاف صف جديد
+          const empty = [...rows.children].find(x => !x.querySelector('[data-f=code]').value && !x.querySelector('[data-f=vin]').value);
+          empty?.remove();
+          addRow({ ...r.fields, branch: branches.length > 1 ? (st.defaultBranch || '') : undefined }, r.notes, file.name); ok++;
+        } catch (err) { fails.push(`${file.name}: ${err.message}`); }
+      }
+    });
+    stat.innerHTML = fails.map(f => `<p class="note">${esc(f)}</p>`).join('');
+    if (ok) { showTab('m'); toast(`قرأت ${ok} ${ok === 1 ? 'استمارة' : 'استمارات'} — راجع الحقول وكمّل الناقص ثم «راجع قبل الحفظ».`); }
+  });
   function renumber() { [...rows.children].forEach((r, i) => { r.querySelector('.n').textContent = `مركبة ${i + 1}`; r.querySelector('.rm').hidden = rows.children.length === 1; }); d.querySelector('.add').disabled = rows.children.length >= maxManual; }
-  function addRow() {
+  function addRow(pre, notes, photoName) {
     if (rows.children.length >= maxManual) return;
-    const r = document.createElement('fieldset'); r.className = 'mrow';
-    r.innerHTML = `<legend><span class="n"></span><button type="button" class="rm" aria-label="حذف المركبة">✕</button></legend>${vehicleFields(F, branches, { branch: branches.length > 1 ? (st.defaultBranch || '') : undefined })}`;
+    const r = document.createElement('fieldset'); r.className = 'mrow' + (pre ? ' from-photo' : '');
+    const vals = pre || { branch: branches.length > 1 ? (st.defaultBranch || '') : undefined };
+    r.innerHTML = `<legend><span class="n"></span><button type="button" class="rm" aria-label="حذف المركبة">✕</button></legend>
+      ${pre ? `<p class="photo-note">قرأت من صورة ${esc(photoName || 'الاستمارة')}: ${Object.keys(pre).filter(k => k !== 'branch' && F.labels[k]).map(k => esc(F.labels[k])).join('، ') || '—'}. <b>كمّل الباقي وراجع القيم.</b></p>${(notes || []).map(n => `<p class="note">${esc(n)}</p>`).join('')}` : ''}
+      ${vehicleFields(F, branches, vals)}`;
+    if (pre) Object.keys(pre).forEach(k => r.querySelector(`[data-f=${k}]`)?.classList.add('read'));
+    if (pre && (pre.manufacturer || pre.model || pre.year || pre.color)) r.querySelector('details.more').open = true;
     r.querySelector('.rm').addEventListener('click', () => { r.remove(); renumber(); });
     wireVehicleFields(r);
     rows.appendChild(r); renumber(); r.querySelector('[data-f=code]').focus();
+    if (pre && r.querySelector('details.more').open) r.querySelector('details.more').dispatchEvent(new Event('toggle'));
   }
   d.querySelector('.add').addEventListener('click', addRow);
-  function done(msg) { d.querySelector('.seg').remove(); up.remove(); man.outerHTML = `<p class="muted">${esc(msg)}</p>`; }
+  function done(msg) { d.querySelector('.seg').remove(); up.remove(); pho.remove(); man.outerHTML = `<p class="muted">${esc(msg)}</p>`; }
   man.addEventListener('submit', async e => {
     e.preventDefault();
     const vehicles = [...rows.children].map(collectVehicle);

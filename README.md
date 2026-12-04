@@ -46,7 +46,7 @@ docker compose up -d --build
 ```bash
 dotnet test
 ```
-32 اختبار قبول على PostgreSQL حقيقي (قاعدتان جديدتان لكل مجموعة)، واختبارات متصفح في `tests/e2e`. النتائج والأدلة في [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+35 اختبار قبول على PostgreSQL حقيقي (قاعدتان جديدتان لكل مجموعة)، واختبارات متصفح في `tests/e2e`. النتائج والأدلة في [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
 ## البنية
 ```

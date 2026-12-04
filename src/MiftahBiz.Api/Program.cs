@@ -80,6 +80,7 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     o.AddPolicy("chat", c => RateLimitPartition.GetFixedWindowLimiter(c.Request.Headers.Authorization.ToString() is { Length: > 0 } a ? a : c.Connection.RemoteIpAddress?.ToString() ?? "x", _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("photo", c => RateLimitPartition.GetFixedWindowLimiter(c.Request.Headers.Authorization.ToString() is { Length: > 0 } a ? a : c.Connection.RemoteIpAddress?.ToString() ?? "x", _ => new FixedWindowRateLimiterOptions { PermitLimit = 40, Window = TimeSpan.FromMinutes(10) }));
     o.AddPolicy("login", c => RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "x", _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
 });
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
@@ -244,6 +245,17 @@ api.MapPost("/imports/manual", async (HttpContext ctx, ManualBody b, Requests rq
     else r = await rq.NewAsync(u, "vehicles_import", "button", null, "button", ct);
     return Results.Ok(await svc.ManualAsync(u, r, b.Vehicles ?? [], ct));
 });
+api.MapPost("/imports/photo", async (HttpContext ctx, Requests rq, ImportService svc, CancellationToken ct) =>
+{
+    var u = await U(ctx);
+    if (!u.Company.PilotEnabled) throw new AppError(403, "pilot_off", "مفتاح غير مفعّل لشركتك.");
+    var form = await ctx.Request.ReadFormAsync(ct);
+    var file = form.Files["image"] ?? throw new AppError(400, "no_file", "اختر صورة الاستمارة.");
+    Request r;
+    if (Guid.TryParse(form["requestId"], out var rid) && (r = await rq.GetOwnAsync(u, rid, ct)).Kind == "vehicles_import" && r.Status == "preview" && r.ParamsJson is null) { }
+    else r = await rq.NewAsync(u, "vehicles_import", "button", null, "button", ct);
+    return Results.Ok(await svc.ReadPhotoAsync(u, r, file, ct));
+}).DisableAntiforgery().RequireRateLimiting("photo");
 api.MapGet("/imports/{id:guid}", async (HttpContext ctx, Guid id, ImportService svc, CancellationToken ct) => Results.Ok(await svc.ViewAsync(await U(ctx), id, ct)));
 api.MapPut("/imports/{id:guid}/branch", async (HttpContext ctx, Guid id, BranchBody b, ImportService svc, CancellationToken ct) =>
     Results.Ok(await svc.SetBranchAsync(await U(ctx), id, b.BranchId, ct)));

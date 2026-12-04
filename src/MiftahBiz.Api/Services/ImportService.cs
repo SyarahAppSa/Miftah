@@ -15,8 +15,114 @@ public record ImportDefaults(string? BranchId);
 /// إضافة المركبات بنموذج سيارة آب الرسمي (أو يدويًا): قراءة الملف ← تصنيف الصفوف (صحيحة/مكررة/موجودة/تحتاج تصحيح) ← معاينة ← اعتماد ←
 /// حفظ كل صف في سيارة آب بمفتاح منع تكرار ثابت ← نتيجة كل صف ← إعادة محاولة المتعثر فقط.
 /// </summary>
-public class ImportService(MiftahDb db, ISyarahClient syarah, Requests requests, Controls controls, AuditLog audit, IConfiguration cfg)
+public class ImportService(MiftahDb db, ISyarahClient syarah, Requests requests, Controls controls, AuditLog audit, IConfiguration cfg, Assist.AiRouter ai)
 {
+    // ---------- من صورة الاستمارة ----------
+    static readonly string[] ImageTypes = ["image/jpeg", "image/png", "image/webp"];
+    /// <summary>
+    /// يقرأ صورة رخصة السير بالنموذج ويعيد حقول المركبة لتعبئة نموذج الإضافة اليدوية — لا يحفظ شيئًا.
+    /// العميل يراجع ويكمل ما ليس في الاستمارة (الرمز، الفرع، الوقود، أيام العمل، طريقة الاستهلاك) ثم يمر بنفس المعاينة والاعتماد.
+    /// الصورة لا تُخزّن، ولا يُعاد من النموذج إلا حقول المركبة (لا اسم مالك ولا هوية).
+    /// </summary>
+    public async Task<object> ReadPhotoAsync(UserCtx u, Request r, IFormFile image, CancellationToken ct)
+    {
+        await GuardAsync(u, ct);
+        if (!await controls.FeatureAsync("vehicle_photo", ct)) throw new AppError(503, "feature_off", "قراءة صور الاستمارة متوقفة مؤقتًا. أضف المركبة يدويًا أو بملف Excel.");
+        if (image.Length == 0 || image.Length > cfg.GetValue("Import:MaxImageBytes", 5_000_000)) throw new AppError(413, "file_size", "حجم الصورة غير مقبول (الحد 5 ميجابايت).");
+        var type = image.ContentType?.ToLowerInvariant() ?? "";
+        if (type == "image/jpg") type = "image/jpeg";
+        byte[] bytes;
+        await using (var st = image.OpenReadStream()) { using var ms = new MemoryStream(); await st.CopyToAsync(ms, ct); bytes = ms.ToArray(); }
+        type = Sniff(bytes) ?? ""; // المحتوى الفعلي هو الحكم، لا الامتداد ولا النوع المعلن
+        if (!ImageTypes.Contains(type)) throw new AppError(415, "file_type", "ارفع صورة JPG أو PNG للاستمارة.");
+        var o = await ai.ReadRegistrationAsync(bytes, type, u.Company, r.Id, ct);
+        if (o.Json is null)
+            throw new AppError(503, "ai_unavailable", o.Skipped switch
+            {
+                "ai_off" or "company_policy" => "قراءة الصور غير مفعّلة لشركتك. أضف المركبة يدويًا أو بملف Excel.",
+                "company_cap" or "global_cap" => "وصلت شركتك لحد الاستخدام الشهري لقراءة الصور. أضف المركبة يدويًا أو بملف Excel.",
+                _ => "تعذّر قراءة الصورة الآن. جرّب بعد قليل، أو أضف المركبة يدويًا."
+            });
+        var (fields, notes, ok) = MapRegistration(o.Json);
+        if (!ok) throw new AppError(422, "not_registration", "الصورة ما تبدو رخصة سير واضحة. صوّر الاستمارة كاملة وبإضاءة جيدة، أو أضف المركبة يدويًا.");
+        r.Units++; r.UpdatedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+        await audit.WriteAsync(u.UserId, "customer", "vehicles.photo.read", r.Ref, u.CompanyId, detail: $"{o.Provider} · {fields.Count} حقل", ct: ct);
+        return new { type = "vehicle_photo", fields, notes, provider = o.Provider };
+    }
+    static string K(string s) => Arabic.Fold(s).Replace(" ", "").Replace("-", "");
+    /// <summary>أقرب عنصر في القائمة الرسمية: تطابق تام بعد التوحيد، ثم احتواء (3 أحرف فأكثر)</summary>
+    static (int Id, string Name)? Best(IEnumerable<(int Id, string Name)> list, string v)
+    {
+        var all = list.ToList(); var k = K(v);
+        foreach (var x in all) if (K(x.Name) == k) return x;
+        if (k.Length >= 3) foreach (var x in all) if (K(x.Name).Length >= 3 && (K(x.Name).Contains(k) || k.Contains(K(x.Name)))) return x;
+        return null;
+    }
+    static string? Sniff(byte[] b) =>
+        b.Length > 12 && b[0] == 0xFF && b[1] == 0xD8 ? "image/jpeg" :
+        b.Length > 12 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 ? "image/png" :
+        b.Length > 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F' && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P' ? "image/webp" : null;
+
+    /// <summary>رد النموذج ← حقول نموذج سيارة آب، بقائمة بيضاء من الحقول ومطابقة القوائم الرسمية. أي شيء آخر يُهمل</summary>
+    public static (Dictionary<string, string> Fields, List<string> Notes, bool Ok) MapRegistration(string raw)
+    {
+        var f = new Dictionary<string, string>(); var notes = new List<string>();
+        var m = System.Text.RegularExpressions.Regex.Match(raw, @"\{[\s\S]*\}");
+        if (!m.Success) return (f, notes, false);
+        System.Text.Json.JsonElement e;
+        try { e = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(m.Value); } catch { return (f, notes, false); }
+        string? Str(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()) ? v.GetString()!.Trim() : null;
+        if (e.TryGetProperty("isRegistration", out var isR) && isR.ValueKind == System.Text.Json.JsonValueKind.False) return (f, notes, false);
+
+        if (Str("vin") is { } vin) f["vin"] = vin.Replace(" ", "").ToUpperInvariant();
+        if (Str("plateNumber") is { } pn) f["plateNumber"] = new string(Arabic.LatinDigits(pn).Where(char.IsDigit).ToArray());
+        var ar = e.TryGetProperty("plateLettersArabic", out var la) && la.ValueKind == System.Text.Json.JsonValueKind.Array
+            ? la.EnumerateArray().Where(x => x.ValueKind == System.Text.Json.JsonValueKind.String).Select(x => VehicleTemplate.Letter(x.GetString())).ToArray() : [];
+        var en = (Str("plateLettersEnglish") ?? "").ToUpperInvariant().Where(char.IsLetter).Select(ch => VehicleTemplate.Letter(ch.ToString())).ToArray();
+        if (ar.Length is > 0 and <= 3 && ar.All(x => x is not null))
+        {
+            var l = ar.Concat(Enumerable.Repeat("-", 3)).Take(3).ToArray();
+            f["l1"] = l[0]!; f["l2"] = l[1]!; f["l3"] = l[2]!;
+            if (en.Length > 0 && !en.Where(x => x is not null).OrderBy(x => x).SequenceEqual(ar.Where(x => x != "-").OrderBy(x => x)))
+                notes.Add("حروف اللوحة العربية لا تطابق الإنجليزية في الصورة — تأكد منها");
+        }
+        else if (en.Length is > 0 and <= 3 && en.All(x => x is not null))
+        {
+            var l = en.Reverse().Concat(Enumerable.Repeat("-", 3)).Take(3).ToArray(); // الإنجليزية مطبوعة معكوسة في الاستمارة
+            f["l1"] = l[0]!; f["l2"] = l[1]!; f["l3"] = l[2]!;
+            notes.Add("حروف اللوحة أُخذت من الإنجليزية — تأكد من ترتيبها");
+        }
+        if (Str("registrationType") is { } rt)
+        {
+            var t = VehicleTemplate.Lists.VehicleTypes.FirstOrDefault(x => Arabic.Fold(x) == Arabic.Fold(rt));
+            if (t is not null) f["vehicleType"] = t; else notes.Add($"نوع التسجيل في الاستمارة «{rt}» — اختر نوع المركبة من القائمة");
+        }
+        if (Str("make") is { } mk)
+        {
+            var L = VehicleTemplate.Lists;
+            var man = Best(L.Manufacturers.Select(x => (x.Id, x.Name)), mk);
+            if (man is { } mm)
+            {
+                f["manufacturer"] = $"{mm.Id} - {mm.Name}";
+                if (Str("model") is { } md)
+                {
+                    var models = L.Models.Where(x => x.ManufacturerId == mm.Id).ToList();
+                    var mo = Best(models.Select(x => (x.Id, x.Name)), md);
+                    if (mo is { } mx) f["model"] = $"{mx.Id} - {mx.Name}"; else notes.Add($"الطراز في الاستمارة «{md}» — اختره من القائمة");
+                }
+            }
+            else notes.Add($"الماركة في الاستمارة «{mk}» — اخترها من القائمة");
+        }
+        if (Str("year") is { } y && int.TryParse(Arabic.LatinDigits(y), out var yy) && yy is >= 1950 and <= 2100) f["year"] = yy.ToString();
+        if (Str("color") is { } c && c.Length <= 30) f["color"] = c;
+        if (e.TryGetProperty("unreadable", out var ur) && ur.ValueKind == System.Text.Json.JsonValueKind.Array && ur.GetArrayLength() > 0)
+            notes.Add("غير واضح في الصورة: " + string.Join("، ", ur.EnumerateArray().Where(x => x.ValueKind == System.Text.Json.JsonValueKind.String).Select(x => x.GetString()).Take(6)));
+        if (Str("confidence") == "low") notes.Add("الصورة غير واضحة — راجع كل الحقول");
+        if (f.Count == 0) return (f, notes, false);
+        return (f, notes, true);
+    }
+
     public const string ManualName = "إضافة يدوية";
     int MaxRows => cfg.GetValue("Import:MaxRows", 200);
     int MaxManual => cfg.GetValue("Import:MaxManual", 20);

@@ -71,3 +71,6 @@ details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--bran
 ol.steps{margin:4px 0 10px;padding-inline-start:20px;line-height:1.9}ol.steps .btn{display:inline-block}
 .note{background:#fff7e6;border:1px solid #f3dca8;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}
 tr.fixrow td{background:#faf8ff}
+
+.mrow .photo-note{background:#eef8f1;border:1px solid #bfe3cb;border-radius:10px;padding:8px 10px;font-size:14px;margin:0 0 8px}
+.mrow [data-f].read{border-color:#2e9e5b;background:#f3fbf6}

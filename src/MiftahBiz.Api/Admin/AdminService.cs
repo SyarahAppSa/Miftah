@@ -272,6 +272,7 @@ public class AdminService(MiftahDb db, Controls controls, AuditLog audit, IConfi
             "vehicles" => new { text = $"{await db.ImportRows.CountAsync(r => r.Status == "queued" || r.Status == "sending", ct)} صف مركبة في الطابور سيتوقف ويُستكمل عند الإعادة. العملاء لن يتمكنوا من رفع ملفات جديدة." },
             "scheduler" => new { text = $"{await db.Schedules.CountAsync(x => x.Status == "active", ct)} جدول فعال. التشغيلات المستحقة أثناء الإيقاف تُستكمل عند الإعادة (تشغيل واحد لكل فترة)." },
             "sending" => new { text = $"{await db.Outbox.CountAsync(o => o.Status == "pending", ct)} رسالة بانتظار الإرسال ستبقى محفوظة وتُرسل عند الإعادة." },
+            "vehicle_photo" => new { text = "زر «من صورة الاستمارة» يتوقف برسالة واضحة، والإضافة اليدوية وملف Excel تعمل كالمعتاد. لا يتأثر شيء محفوظ." },
             "ai" => new { text = "الرسائل الحرة ستُفهم بالقواعد فقط، وما لا تفهمه القواعد يُسأل العميل عنه بالأزرار. الأزرار تعمل كالمعتاد." },
             "transfers" => new { text = $"{await db.Steps.CountAsync(x => x.Status == "pending" || x.Status == "sending", ct)} عملية توزيع معلقة ستتوقف وتُستكمل عند الإعادة." },
             _ => new { text = $"الخدمة ستتوقف للعملاء برسالة واضحة. {inFlight} طلب قيد التنفيذ يبقى محفوظًا." }

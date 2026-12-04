@@ -172,7 +172,7 @@ public static partial class VehicleTemplate
     [GeneratedRegex(@"^[A-HJ-NPR-Z0-9]{17}$")] private static partial Regex Vin();
 
     static readonly Dictionary<string, string> LetterEn = new() { ["A"] = "أ", ["B"] = "ب", ["J"] = "ح", ["D"] = "د", ["R"] = "ر", ["S"] = "س", ["X"] = "ص", ["T"] = "ط", ["E"] = "ع", ["G"] = "ق", ["K"] = "ك", ["L"] = "ل", ["Z"] = "م", ["N"] = "ن", ["H"] = "ه", ["U"] = "و", ["V"] = "ي" };
-    static string? Letter(string? v)
+    public static string? Letter(string? v)
     {
         if (v is null) return null;
         v = v.Trim();
