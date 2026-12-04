@@ -52,7 +52,7 @@ public static partial class IntentParser
 
         string? why = null;
         if (service is null) why = "لم تُعرف الخدمة";
-        else if (periodWords && from is null) why = "عبارة فترة غير مفهومة";
+        else if (periodWords && from is null && service is not ("schedule" or "vehicles" or "wallets" or "transfer" or "help")) why = "عبارة فترة غير مفهومة";
         else if (branchText is not null && branch is null) why = "فرع غير معروف";
         return new Intent { Service = service, From = from, To = to, PeriodLabel = label, Branch = branch, BranchText = branchText, Frequency = freq, Channel = channel, Time = time, DayOfWeek = dow, Confident = why is null, Why = why };
     }

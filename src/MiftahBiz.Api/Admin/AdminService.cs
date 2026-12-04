@@ -239,7 +239,7 @@ public class AdminService(MiftahDb db, Controls controls, AuditLog audit, IConfi
         var runs = await db.ReportRuns.AsNoTracking().OrderByDescending(x => x.Id).Take(30).ToListAsync(ct);
         return new
         {
-            checks = checks.Select(h => new { h.Name, name = HealthMonitor.Names.GetValueOrDefault(h.Name, h.Name), h.Ok, h.Detail, h.Ms, h.At, h.LastOkAt }),
+            checks = checks.Select(h => new { key = h.Name, name = HealthMonitor.Names.GetValueOrDefault(h.Name, h.Name), h.Ok, h.Detail, h.Ms, h.At, h.LastOkAt }),
             messaging = router.Status(),
             ai = ai.Select(p => new { p.Name, p.Configured }),
             schedules = new
@@ -365,7 +365,7 @@ public class HealthMonitor(IServiceScopeFactory sf, IConfiguration cfg, ILogger<
         foreach (var p in sp.GetRequiredService<IEnumerable<IAiProvider>>())
         {
             var last = await db.AiCalls.Where(a => a.Provider == p.Name).OrderByDescending(a => a.Id).FirstOrDefaultAsync(ct);
-            await Rec(p.Name, () => Task.FromResult(!p.Configured ? (false, "لا يوجد مفتاح في أسرار البيئة") : last is null ? (true, "مضبوط — لا استدعاءات بعد") : (last.Ok, $"آخر استدعاء {(last.Ok ? "ناجح" : "فشل: " + last.Error)} {Riyadh.Fmt(last.At)}")));
+            await Rec(p.Name, () => Task.FromResult(p is FakeProvider ? (true, "محاكاة (Ai:Fake) — لا يُستدعى مزود حقيقي") : !p.Configured ? (false, "لا يوجد مفتاح في أسرار البيئة") : last is null ? (true, "مضبوط — لا استدعاءات بعد") : (last.Ok, $"آخر استدعاء {(last.Ok ? "ناجح" : "فشل: " + last.Error)} {Riyadh.Fmt(last.At)}")));
         }
         var router = sp.GetRequiredService<MessageRouter>();
         foreach (var ch in new[] { "email", "whatsapp" })

@@ -168,7 +168,7 @@ public class ReportService(MiftahDb db, ISyarahClient syarah, Requests requests,
     {
         frequency = freq, frequencyName = FreqNames[freq], time, dayOfWeek = dow, dayName = DayNames[dow], dayOfMonth = dom,
         channel, channelName = channel == "whatsapp" ? "واتساب" : "الإيميل", branch = branch ?? "all", scopeLabel = u.ScopeLabel(branch),
-        text = freq switch { "daily" => $"كل يوم الساعة {time}", "weekly" => $"كل {DayNames[dow]} الساعة {time}", _ => $"يوم {dom} من كل شهر الساعة {time}" } + " بتوقيت الرياض"
+        text = freq switch { "daily" => $"كل يوم الساعة {time}", "weekly" => $"كل يوم {DayNames[dow]} الساعة {time}", _ => $"يوم {dom} من كل شهر الساعة {time}" } + " بتوقيت الرياض"
     };
     public object View(ReportSchedule s, UserCtx u) => new
     {
