@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24124a">
+<meta name="robots" content="noindex">
+<title>مفتاح</title>
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/miftah.css">
+</head>
+<body class="chat">
+<header class="head">
+  <img src="/brand/miftah-mark.svg" alt="">
+  <div class="t"><b id="title">مفتاح</b><small id="who">جاري التحقق من جلستك…</small></div>
+  <button id="close" type="button" aria-label="إغلاق">✕</button>
+</header>
+<div id="banner"></div>
+<main id="log" aria-live="polite"></main>
+<form class="composer" id="composer">
+  <label for="q" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">اكتب طلبك</label>
+  <textarea id="q" rows="1" placeholder="اكتب طلبك… مثل: طلع لي كشف حساب الشهر الماضي" disabled></textarea>
+  <button class="primary" id="send" type="submit" disabled>إرسال</button>
+</form>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+/* هوية منصة مفتاح كما هي في المنصة السابقة (SyarahAppSa/Key): خط Readex Pro وألوان سيارة آب */
+/* الخط الاحتياطي الأقرب لهوية سيارة آب: Readex Pro (رخصة OFL، مستضاف محليًا) */
+@font-face{font-family:"Readex Pro";src:url("/fonts/readex-arabic-400.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EEF1}
+@font-face{font-family:"Readex Pro";src:url("/fonts/readex-latin-400.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Readex Pro";src:url("/fonts/readex-arabic-500.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EEF1}
+@font-face{font-family:"Readex Pro";src:url("/fonts/readex-latin-500.woff2") format("woff2");font-weight:500;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Readex Pro";src:url("/fonts/readex-arabic-700.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EEF1}
+@font-face{font-family:"Readex Pro";src:url("/fonts/readex-latin-700.woff2") format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* خط هوية سيارة آب الرسمي: عند وصول ملفاته ضعها في wwwroot/fonts بهذه الأسماء وأزل التعليق عن الأسطر الثلاثة؛ "SyarahApp" أول الخطوط فيُستخدم تلقائيًا */
+/* @font-face{font-family:"SyarahApp";src:url("/fonts/brand-regular.woff2") format("woff2");font-weight:400;font-display:swap} */
+/* @font-face{font-family:"SyarahApp";src:url("/fonts/brand-medium.woff2") format("woff2");font-weight:500 600;font-display:swap} */
+/* @font-face{font-family:"SyarahApp";src:url("/fonts/brand-bold.woff2") format("woff2");font-weight:700 800;font-display:swap} */
+:root{--font:"SyarahApp","Readex Pro","Segoe UI",Tahoma,system-ui,sans-serif;--night:#24124a;--night-2:#3a2a86;--brand:#6d42ec;--brand-ink:#5530cf;--brand-soft:#efeafe;--bg:#f5f3fb;--ink:#1e1340;--ink-2:#4a3b86;--line:#e2dcf3;--card:#fff;--muted:#5e5679;--ok:#0f7a4a;--ok-soft:#e3f4ea;--warn:#9a5b00;--warn-soft:#fff1d6;--err:#b3261e;--err-soft:#fde8e6;--radius:16px;--shadow:0 1px 2px rgba(36,18,74,.06),0 4px 16px rgba(36,18,74,.07)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+a{color:var(--brand-ink)}
+header.top{background:linear-gradient(160deg,var(--night),var(--night-2));color:#fff;padding:14px 16px}
+header.top .in{max-width:980px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header.top .logo{font-weight:800;font-size:20px;text-decoration:none;color:#fff}
+header.top .logo small{font-weight:400;opacity:.75;font-size:13px;margin-inline-start:6px}
+header.top nav{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+header.top nav a,header.top nav button{color:#fff;background:rgba(255,255,255,.1);border:0;border-radius:999px;padding:6px 12px;text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+header.top nav a.on{background:#fff;color:var(--night)}
+.banner{background:var(--warn-soft);color:var(--warn);text-align:center;padding:6px;font-size:14px}
+.banner.test{background:var(--brand-soft);color:var(--brand-ink)}
+main{max-width:980px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:19px}.card h3{margin:12px 0 6px;font-size:16px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:13px}
+button,.btn{font:inherit;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 16px;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.primary,.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+button.danger{background:var(--err);border-color:var(--err);color:#fff}
+button.small{min-height:34px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--lavender,#a48bf6);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--ink-2);margin:8px 0 4px}
+input,select,textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink);min-height:44px}
+input.need{border-color:var(--warn);background:var(--warn-soft)}
+.form2{display:grid;gap:4px 12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;background:var(--bg);border:1px solid var(--line)}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}.pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}.pill.err{background:var(--err-soft);color:var(--err);border-color:transparent}.pill.brand{background:var(--brand-soft);color:var(--brand-ink);border-color:transparent}
+.steps{display:flex;gap:6px;margin:6px 0 14px}.steps div{flex:1;height:6px;border-radius:6px;background:var(--line)}.steps div.on{background:var(--brand)}
+.note{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px}
+.note.ok{background:var(--ok-soft);color:var(--ok)}.note.warn{background:var(--warn-soft);color:var(--warn)}.note.err{background:var(--err-soft);color:var(--err)}.note.info{background:var(--brand-soft);color:var(--brand-ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto}
+.cond{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cond:last-child{border:0}
+.cond .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none}
+.cond .ic.ok{background:var(--ok-soft);color:var(--ok)}.cond .ic.no{background:var(--err-soft);color:var(--err)}
+.hero{background:linear-gradient(160deg,var(--night),var(--night-2));color:#fff;border-radius:var(--radius);padding:22px 18px;margin-bottom:14px}
+.hero h1{margin:0 0 6px;font-size:24px}.hero p{margin:0 0 12px;opacity:.9}
+.ask{display:flex;gap:8px}.ask input{flex:1}
+.answer{white-space:pre-wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips button{min-height:34px;padding:4px 12px;font-size:14px;border-radius:999px}
+.big{font-size:28px;font-weight:800;letter-spacing:1px}
+.ready{background:var(--ok-soft);border:1px solid #bfe5cf;color:var(--ok);border-radius:var(--radius);padding:18px;text-align:center}
+.ready .big{color:var(--ok)}
+#toast{position:fixed;inset-inline:12px;bottom:12px;max-width:520px;margin:auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;display:none;z-index:9}
+#toast.err{background:var(--err)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs a{white-space:nowrap;border-radius:999px;padding:8px 14px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}.tabs a.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.svc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+dialog{border:0;border-radius:var(--radius);padding:18px;max-width:460px;width:calc(100% - 24px);box-shadow:var(--shadow)}dialog::backdrop{background:rgba(30,19,64,.45)}
+@media (max-width:600px){main{padding:10px}.card{padding:14px}.hero h1{font-size:21px}table.stack thead{display:none}table.stack tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}table.stack td{display:flex;justify-content:space-between;border:0;padding:3px 4px}table.stack td::before{content:attr(data-l);color:var(--muted)}}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+
+/* ---------- بوابة الإدارة: قائمة جانبية بنمط لوحة سيارة آب ---------- */
+body.admin{background:#f4f3f8}
+.admin .shell{display:flex;gap:16px;padding:16px;min-height:100vh;align-items:flex-start}
+.admin #side{position:sticky;top:16px;flex:none;width:272px;height:calc(100vh - 32px);overflow:auto;background:#f8f8fb;border:1px solid #ecebf2;border-radius:24px;padding:18px 12px;display:flex;flex-direction:column;transition:width .18s}
+.admin .side-head{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 18px}
+.admin .brand{display:flex;flex-direction:column;text-decoration:none;color:#1d1b25;line-height:1.15}
+.admin .brand-ar{font-size:22px;font-weight:500;letter-spacing:1px}
+.admin .brand-en{font-size:19px;font-weight:500;direction:ltr;text-align:right}
+.admin .brand-sub{font-size:12px;color:var(--brand);margin-top:4px}
+.admin .icon-btn{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1.5px solid #2a2833;background:transparent;color:#2a2833}
+.admin .icon-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.admin #nav{display:flex;flex-direction:column;gap:4px}
+.admin #nav .item{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:10px 16px;border:0;border-radius:16px;background:transparent;color:#2a2833;font:inherit;font-size:16px;font-weight:500;text-decoration:none;cursor:pointer;text-align:start;justify-content:flex-start}
+.admin #nav .item:hover{background:#efedf6}
+.admin #nav .item.on{background:#e6e1f7;color:var(--brand)}
+.admin #nav .ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.admin #nav .lb{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin #nav .chev svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform .15s;display:block}
+.admin #nav .item[aria-expanded=true] .chev svg{transform:rotate(-90deg)}
+.admin #nav .sub{display:flex;flex-direction:column;gap:2px;padding:2px 56px 6px 8px}
+.admin #nav .sub a{padding:8px 12px;border-radius:12px;color:#4a4757;text-decoration:none;font-size:15px}
+.admin #nav .sub a:hover{background:#efedf6}.admin #nav .sub a.on{color:var(--brand);font-weight:600}
+.admin #nav .sep{height:1px;background:#ecebf2;margin:10px 12px}
+.admin .main{flex:1;min-width:0}
+.admin .bar{display:flex;align-items:center;gap:12px;padding:8px 4px 16px}
+.admin .bar h1{margin:0;font-size:26px;font-weight:700;flex:1}
+.admin #burger{display:none}
+.admin #who{display:flex;align-items:center;gap:8px}
+.admin .chip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ecebf2;border-radius:999px;padding:4px 12px 4px 4px}
+.admin .chip small{display:block;color:var(--muted);font-size:12px;line-height:1.2}.admin .chip b{font-weight:500;font-size:14px;line-height:1.2;display:block}
+.admin .avatar{width:34px;height:34px;border-radius:50%;background:#e6e1f7;color:var(--brand);display:grid;place-items:center;font-weight:700}
+.admin main{max-width:none;padding:0}
+.admin .card,.admin .stat{border-color:#ecebf2;box-shadow:none;border-radius:20px}
+.admin .stat{background:#fff}
+/* القائمة المطوية: أيقونات فقط */
+.admin.mini #side{width:84px}
+.admin.mini .brand,.admin.mini #nav .lb,.admin.mini #nav .chev,.admin.mini #nav .sub{display:none}
+.admin.mini .side-head{justify-content:center;padding-inline:0}
+.admin.mini #nav .item{justify-content:center;padding:10px}
+.admin.mini #collapse svg{transform:scaleX(-1)}
+/* قبل الدخول: بلا قائمة */
+.admin.out #side,.admin.out #who,.admin.out #burger{display:none}
+#scrim{display:none}
+@media (max-width:900px){
+  .admin .shell{padding:10px;display:block}
+  .admin #side{position:fixed;top:0;bottom:0;inset-inline-start:0;height:auto;z-index:20;border-radius:0 0 0 0;transform:translateX(110%);transition:transform .2s;width:290px;box-shadow:0 8px 40px rgba(20,10,50,.18)}
+  .admin.mini #side{width:290px}.admin.mini .brand,.admin.mini #nav .lb,.admin.mini #nav .chev{display:revert}.admin.mini #nav .item{justify-content:flex-start;padding:10px 16px}
+  .admin.menu #side{transform:none}
+  .admin.menu #scrim{display:block;position:fixed;inset:0;background:rgba(20,10,50,.35);z-index:19}
+  .admin #burger{display:inline-flex}.admin #collapse{display:none}
+  .admin .bar h1{font-size:21px}.admin .chip span:last-child{display:none}
+}

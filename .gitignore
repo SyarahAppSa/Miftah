@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+.env
+*.env.local
+TestResults/
+/backups/
+node_modules/

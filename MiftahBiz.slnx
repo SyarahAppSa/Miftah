@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MiftahBiz.Api/MiftahBiz.Api.csproj" />
+    <Project Path="src/Syarah.Sandbox/Syarah.Sandbox.csproj" />
+  </Folder>
+</Solution>
