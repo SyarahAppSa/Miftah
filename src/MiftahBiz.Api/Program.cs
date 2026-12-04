@@ -153,7 +153,7 @@ app.Use(async (ctx, next) =>
 app.MapGet("/health", async (MiftahDb db, CancellationToken ct) => Results.Ok(new { ok = await db.Database.CanConnectAsync(ct), service = "miftah-business" }));
 app.MapGet("/app/", (IWebHostEnvironment env) => Results.File(Path.Combine(env.WebRootPath, "app", "index.html"), "text/html; charset=utf-8"));
 app.MapGet("/admin", () => Results.Redirect("/admin.html"));
-app.MapGet("/", () => Results.Redirect("/admin.html"));
+app.MapGet("/", () => Results.Redirect(cfg["Miftah:BotUrl"] is { Length: > 0 } bot ? bot : "/admin.html"));
 
 // ======================= واجهة العميل (داخل البوابة) =======================
 static async Task<UserCtx> U(HttpContext ctx)

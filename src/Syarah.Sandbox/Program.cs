@@ -198,16 +198,23 @@ string? CurrentUser(HttpContext ctx)
     var (uid, sig) = (c[..c.LastIndexOf('.')], c[(c.LastIndexOf('.') + 1)..]);
     return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(Portal.Sign(secret, uid)), Encoding.UTF8.GetBytes(sig)) ? uid : null;
 }
-app.MapGet("/login", async (SandboxDb db) => Results.Content(Portal.LoginPage(await db.Users.Where(u => u.Active).OrderBy(u => u.Id).ToListAsync(), await db.Companies.ToDictionaryAsync(c => c.Id, c => c.Name)), "text/html; charset=utf-8"));
-app.MapPost("/login", async (HttpContext ctx, SandboxDb db) =>
+app.MapGet("/login", async (SandboxDb db, string? next) => Results.Content(Portal.LoginPage(await db.Users.Where(u => u.Active).OrderBy(u => u.Id).ToListAsync(), await db.Companies.ToDictionaryAsync(c => c.Id, c => c.Name), next == "bot"), "text/html; charset=utf-8"));
+app.MapPost("/login", async (HttpContext ctx, SandboxDb db, string? next) =>
 {
     var f = await ctx.Request.ReadFormAsync();
     var u = await db.Users.FirstOrDefaultAsync(x => x.Id == f["user"].ToString() || x.Email == f["user"].ToString());
-    if (u is null || !u.Active || u.PasswordHash != Pw.Hash(f["password"].ToString())) return Results.Redirect("/login?e=1");
+    if (u is null || !u.Active || u.PasswordHash != Pw.Hash(f["password"].ToString())) return Results.Redirect(next == "bot" ? "/login?next=bot&e=1" : "/login?e=1");
     ctx.Response.Cookies.Append("sbx", u.Id + "." + Portal.Sign(secret, u.Id), new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = ctx.Request.IsHttps });
-    return Results.Redirect("/");
+    return Results.Redirect(next == "bot" ? "/bot" : "/");
 });
 app.MapPost("/logout", (HttpContext ctx) => { ctx.Response.Cookies.Delete("sbx"); return Results.Redirect("/login"); });
+// البوت مباشرة: مفتاح بملء الشاشة بجلسة البوابة نفسها (الصلاحيات والشركة من الحساب المسجّل)
+app.MapGet("/bot", async (HttpContext ctx, SandboxDb db) =>
+{
+    var uid = CurrentUser(ctx); var u = uid is null ? null : await db.Users.FindAsync(uid);
+    if (u is null) return Results.Redirect("/login?next=bot");
+    return Results.Content(Portal.BotPage((await db.Companies.FindAsync(u.CompanyId))!), "text/html; charset=utf-8");
+});
 
 async Task<IResult> Page(HttpContext ctx, SandboxDb db, string active, Func<PortalUser, Company, Task<string>> body)
 {

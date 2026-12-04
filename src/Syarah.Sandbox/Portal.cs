@@ -26,19 +26,35 @@ public static class Portal
 <meta name="theme-color" content="#24124a"><title>بوابة الشركات — سيارة آب</title><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/portal.css"></head>
 """;
 
-    public static string LoginPage(List<PortalUser> users, Dictionary<string, string> companies) => Head + $"""
+    public static string LoginPage(List<PortalUser> users, Dictionary<string, string> companies, bool bot = false) => Head + $"""
 <body><div class="banner test">بيئة اختبار سيارة آب — بيانات اصطناعية</div>
 <main style="max-width:520px">
-<div class="hero"><h1>بوابة الشركات</h1><p>سيارة آب — إدارة وقود أسطولك</p></div>
-<form class="card" method="post" action="/login">
+<div class="hero"><h1>{(bot ? "مفتاح — مساعد الشركات" : "بوابة الشركات")}</h1><p>{(bot ? "ادخل بحساب شركتك في سيارة آب ليفتح لك مفتاح مباشرة" : "سيارة آب — إدارة وقود أسطولك")}</p></div>
+<form class="card" method="post" action="/login{(bot ? "?next=bot" : "")}">
 <h2>تسجيل الدخول</h2>
 <label for="u">البريد أو رقم المستخدم</label><input id="u" name="user" autocomplete="username" required>
 <label for="p">كلمة المرور</label><input id="p" name="password" type="password" autocomplete="current-password" required>
 <p class="row" style="margin-top:12px"><button class="primary" type="submit">دخول</button></p>
 </form>
 <div class="card"><h3>حسابات التجربة (كلمة المرور: {Seed.DemoPassword})</h3>
-{string.Concat(users.Select(u => $"<form method='post' action='/login' class='svc'><input type='hidden' name='user' value='{H(u.Id)}'><input type='hidden' name='password' value='{Seed.DemoPassword}'><span><b>{H(u.Name)}</b> <span class='muted'>· {H(u.Role)} · {H(companies[u.CompanyId])}</span></span><button class='small' data-user='{H(u.Id)}'>دخول</button></form>"))}
+{string.Concat(users.Select(u => $"<form method='post' action='/login{(bot ? "?next=bot" : "")}' class='svc'><input type='hidden' name='user' value='{H(u.Id)}'><input type='hidden' name='password' value='{Seed.DemoPassword}'><span><b>{H(u.Name)}</b> <span class='muted'>· {H(u.Role)} · {H(companies[u.CompanyId])}</span></span><button class='small' data-user='{H(u.Id)}'>دخول</button></form>"))}
 </div></main></body></html>
+""";
+
+    // صفحة البوت: مفتاح بملء الشاشة لمستخدم البوابة المسجّل، بلا واجهة البوابة حوله
+    public static string BotPage(Company co) => Head.Replace("<title>بوابة الشركات — سيارة آب</title>", $"<title>مفتاح | {H(co.Name)}</title>") + """
+<body style="margin:0;height:100dvh;background:#f5f3fb">
+<p id="m" style="font:15px 'Readex Pro',sans-serif;color:#5e5679;padding:32px;text-align:center">جاري فتح مفتاح…</p>
+<script>
+function go(){fetch('/portal/miftah/launch',{method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'miftah'}})
+.then(function(r){if(r.status===401){location.href='/login?next=bot';throw 0}if(!r.ok)throw new Error(r.status);return r.json()})
+.then(function(d){var f=document.createElement('iframe');f.src=d.url+'&mode=bot';f.title='مفتاح';f.allow='clipboard-write';
+f.style.cssText='border:0;width:100%;height:100dvh;display:block';document.body.innerHTML='';document.body.appendChild(f)})
+.catch(function(e){if(e!==0)document.getElementById('m').textContent='تعذر فتح مفتاح. حدّث الصفحة وحاول مرة ثانية.'})}
+addEventListener('message',function(e){if(e.data==='miftah:relaunch')go();if(e.data==='miftah:logout'){var l=document.createElement('form');l.method='post';l.action='/logout';document.body.appendChild(l);l.submit()}});
+go();
+</script>
+</body></html>
 """;
 
     public static string Layout(PortalUser u, Company co, string active, string body, string miftahUrl)

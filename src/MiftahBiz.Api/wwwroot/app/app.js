@@ -1,5 +1,6 @@
 // «مفتاح | اسم الشركة» داخل بوابة الشركات: محادثة + بطاقات خدمة بثلاث حالات واضحة: معاينة ← قيد التنفيذ ← محفوظة
 import { $, $$, esc, num, sar, when, day, api, setToken, toast, busy, opts } from '/common.js';
+const BOT_MODE = new URLSearchParams(location.search).get('mode') === 'bot';
 
 const log = $('#log');
 let me = null;
@@ -17,7 +18,7 @@ async function start() {
   const code = url.searchParams.get('code');
   try {
     if (code) {
-      history.replaceState(null, '', '/app/');
+      history.replaceState(null, '', BOT_MODE ? '/app/?mode=bot' : '/app/');
       const r = await api('POST', '/api/session/exchange', { code });
       sessionStorage.setItem('mft', r.token); setToken(r.token); me = r.me;
     } else {
@@ -44,7 +45,9 @@ async function start() {
       <button data-act="vehicles">${ICON.vehicles}أضف مركبات</button>
     </div>`);
 }
-$('#close').addEventListener('click', () => parent.postMessage('miftah:close', '*'));
+// وضع البوت (صفحة مستقلة بملء الشاشة): زر الإغلاق يصبح «خروج»
+if (BOT_MODE) { const c = $('#close'); c.textContent = 'خروج'; c.setAttribute('aria-label', 'تسجيل الخروج'); c.classList.add('txt'); }
+$('#close').addEventListener('click', () => parent.postMessage(BOT_MODE ? 'miftah:logout' : 'miftah:close', '*'));
 
 // ---------------- الرسائل ----------------
 function bot(html, cls = '') {
