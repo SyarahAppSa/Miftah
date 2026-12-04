@@ -55,3 +55,11 @@ ol.tl{list-style:none;margin:0;padding:0 18px 0 0;border-inline-start:2px solid 
 ol.tl li{position:relative;padding:0 0 14px}
 ol.tl li::before{content:"";position:absolute;inset-inline-start:-25px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid #fff}
 ol.tl li.bad::before{background:var(--warn)}
+
+/* إضافة المركبات: اختيار Excel أو يدوي */
+.seg{display:inline-flex;gap:4px;background:var(--bg-soft,#efeaf9);padding:4px;border-radius:999px;margin:6px 0 10px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 16px;min-height:36px;font:inherit;color:inherit;cursor:pointer}
+.seg button.on{background:#fff;box-shadow:0 1px 4px rgba(36,18,74,.15);font-weight:600}
+fieldset.mrow{border:1px solid #e2dcf3;border-radius:14px;padding:8px 12px 12px;margin:0 0 10px}
+fieldset.mrow legend{display:flex;align-items:center;gap:8px;padding:0 6px;font-weight:600}
+fieldset.mrow .rm{border:0;background:#f3eefc;border-radius:50%;width:28px;height:28px;min-height:28px;padding:0;cursor:pointer}

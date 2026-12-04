@@ -10,6 +10,7 @@ using MiftahBiz.Api.Syarah;
 namespace MiftahBiz.Api.Services;
 
 public record ImportDefaults(string? FuelType, string? LimitPeriod, decimal? LimitAmount, string? BranchId);
+public record ManualVehicle(string? Plate, string? BranchId, string? FuelType, decimal? LimitAmount, string? LimitPeriod, string? Make);
 public record RowFix(string? Plate, string? BranchId, string? FuelType, string? LimitPeriod, decimal? LimitAmount);
 
 /// <summary>
@@ -42,7 +43,40 @@ public class ImportService(MiftahDb db, ISyarahClient syarah, Requests requests,
     public async Task<object> StartAsync(UserCtx u, CancellationToken ct)
     {
         await GuardAsync(u, ct);
-        return new { type = "import_start", fields = FieldNames, fuels = FuelNames, periods = PeriodNames, branches = u.Branches, maxRows = cfg.GetValue("Import:MaxRows", 500) };
+        return new { type = "import_start", fields = FieldNames, fuels = FuelNames, periods = PeriodNames, branches = u.Branches, maxRows = MaxRows, maxManual = MaxManual, defaultBranch = u.Scope?.Length == 1 ? u.Scope[0] : null };
+    }
+    int MaxRows => cfg.GetValue("Import:MaxRows", 200);
+    int MaxManual => cfg.GetValue("Import:MaxManual", 20);
+
+    public const string ManualName = "إضافة يدوية";
+    // إضافة يدوية بلا Excel: نفس مسار الدفعة (تحقق، مكررة/موجودة، معاينة، اعتماد، نتيجة لكل مركبة، إعادة المتعثر)
+    public async Task<object> ManualAsync(UserCtx u, Request r, List<ManualVehicle> list, CancellationToken ct)
+    {
+        await GuardAsync(u, ct);
+        list = list.Where(v => !string.IsNullOrWhiteSpace(v.Plate)).ToList();
+        if (list.Count == 0) throw new AppError(422, "empty", "اكتب رقم لوحة مركبة واحدة على الأقل.");
+        if (list.Count > MaxManual) throw new AppError(422, "too_many_rows", $"الإضافة اليدوية حتى {MaxManual} مركبة. للأكثر ارفع ملف Excel (حتى {MaxRows} مركبة).");
+        string[] headers = [.. Fields.Select(f => FieldNames[f])];
+        var rows = list.Select(v => new[] { v.Plate!.Trim(), v.BranchId ?? "", v.FuelType is { } f && FuelNames.TryGetValue(f, out var fn) ? fn : v.FuelType ?? "", v.LimitAmount?.ToString(CultureInfo.InvariantCulture) ?? "", v.LimitPeriod is { } p && PeriodNames.TryGetValue(p, out var pn) ? pn : v.LimitPeriod ?? "", v.Make?.Trim() ?? "" }).ToList();
+        return await CreateBatchAsync(u, r, ManualName, headers, Fields.Select((f, i) => (f, i)).ToDictionary(x => x.f, x => x.i), rows, 1, ct);
+    }
+
+    async Task<object> CreateBatchAsync(UserCtx u, Request r, string fileName, string[] headers, Dictionary<string, int> mapping, List<string[]> rows, int firstRowNo, CancellationToken ct)
+    {
+        var batch = new ImportBatch
+        {
+            Id = Guid.NewGuid(), RequestId = r.Id, CompanyId = u.CompanyId, UserId = u.UserId, FileName = fileName[..Math.Min(120, fileName.Length)],
+            HeadersJson = Json.S(headers), MappingJson = Json.S(mapping), DefaultsJson = Json.S(new ImportDefaults("gasoline91", "monthly", 1000, u.Scope?.Length == 1 ? u.Scope[0] : null)), CreatedAt = DateTimeOffset.UtcNow
+        };
+        db.ImportBatches.Add(batch);
+        for (var i = 0; i < rows.Count; i++)
+            db.ImportRows.Add(new ImportRow { BatchId = batch.Id, RowNo = i + firstRowNo, RawJson = Json.S(rows[i]) });
+        r.Status = "preview"; r.ParamsJson = Json.S(new { batchId = batch.Id, file = batch.FileName });
+        await db.SaveChangesAsync(ct);
+        await RevalidateAsync(u, batch, ct);
+        requests.MarkUseful(r, r.CreatedAt);
+        await db.SaveChangesAsync(ct);
+        return await ViewAsync(u, batch.Id, ct);
     }
 
     public async Task<object> UploadAsync(UserCtx u, Request r, IFormFile file, CancellationToken ct)
@@ -63,25 +97,11 @@ public class ImportService(MiftahDb db, ISyarahClient syarah, Requests requests,
         }
         table = table.Where(row => row.Any(c => !string.IsNullOrWhiteSpace(c))).ToList();
         if (table.Count < 2) throw new AppError(422, "empty_file", "الملف لا يحتوي صفوف مركبات تحت سطر العناوين.");
-        var max = cfg.GetValue("Import:MaxRows", 500);
-        if (table.Count - 1 > max) throw new AppError(422, "too_many_rows", $"الحد الأقصى {max} مركبة في الملف الواحد.");
+        if (table.Count - 1 > MaxRows) throw new AppError(422, "too_many_rows", $"الملف فيه {table.Count - 1} مركبة، والحد الأقصى {MaxRows} مركبة في الملف الواحد. قسّمه على أكثر من ملف.");
         var headers = table[0].Select(h => h.Trim()).ToArray();
         var mapping = AutoMap(headers);
         if (!mapping.ContainsKey("plate")) throw new AppError(422, "no_plate_column", "ما لقيت عمود رقم اللوحة. سمِّ العمود «رقم اللوحة».", new { headers });
-        var batch = new ImportBatch
-        {
-            Id = Guid.NewGuid(), RequestId = r.Id, CompanyId = u.CompanyId, UserId = u.UserId, FileName = Path.GetFileName(file.FileName)[..Math.Min(120, Path.GetFileName(file.FileName).Length)],
-            HeadersJson = Json.S(headers), MappingJson = Json.S(mapping), DefaultsJson = Json.S(new ImportDefaults("gasoline91", "monthly", 1000, u.Scope?.Length == 1 ? u.Scope[0] : null)), CreatedAt = DateTimeOffset.UtcNow
-        };
-        db.ImportBatches.Add(batch);
-        for (var i = 1; i < table.Count; i++)
-            db.ImportRows.Add(new ImportRow { BatchId = batch.Id, RowNo = i + 1, RawJson = Json.S(table[i]) });
-        r.Status = "preview"; r.ParamsJson = Json.S(new { batchId = batch.Id, file = batch.FileName });
-        await db.SaveChangesAsync(ct);
-        await RevalidateAsync(u, batch, ct);
-        requests.MarkUseful(r, r.CreatedAt);
-        await db.SaveChangesAsync(ct);
-        return await ViewAsync(u, batch.Id, ct);
+        return await CreateBatchAsync(u, r, Path.GetFileName(file.FileName), headers, mapping, table.Skip(1).ToList(), 2, ct);
     }
 
     static List<string[]> ReadXlsx(Stream s)
@@ -189,7 +209,7 @@ public class ImportService(MiftahDb db, ISyarahClient syarah, Requests requests,
             if (row.LimitAmount is null or <= 0 or > 20000) issues.Add("حد الوقود يجب أن يكون بين 1 و 20,000 ريال");
             if (issues.Count > 0) { row.Status = "invalid"; row.Issues = string.Join("، ", issues); }
             else if (existing.Contains(row.Plate)) { row.Status = "exists"; row.Issues = "مسجلة مسبقًا في سيارة آب"; }
-            else if (seen.TryGetValue(row.Plate, out var first)) { row.Status = "duplicate"; row.Issues = $"مكررة في الملف (السطر {first})"; }
+            else if (seen.TryGetValue(row.Plate, out var first)) { row.Status = "duplicate"; row.Issues = batch.FileName == ManualName ? $"مكررة (نفس المركبة {first})" : $"مكررة في الملف (السطر {first})"; }
             else { row.Status = "valid"; row.Issues = null; }
             if (row.Status == "valid") seen[row.Plate] = row.RowNo;
         }

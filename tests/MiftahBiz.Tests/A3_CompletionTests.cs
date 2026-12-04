@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MiftahBiz.Api.Services;
@@ -73,6 +74,67 @@ public class A3_CompletionTests(Platform P) : IClassFixture<Platform>
         var detail = await (await admin.GetAsync($"/api/admin/requests/{imp.P("request.id")}")).Json();
         Assert.Equal("completed", detail.P("request.status").GetString());
         Assert.Equal(4, detail.GetProperty("rows").EnumerateArray().Count(r => r.S("status") == "saved"));
+    }
+
+    [Fact]
+    public async Task Manual_vehicles_without_Excel_are_previewed_then_saved_in_SyarahApp()
+    {
+        var c = await P.Employee("U-1001");
+        var start = await c.Chat("ابي اضيف سياره");
+        Assert.Equal("import_start", start.S("type"));
+        Assert.Equal(200, start.P("start.maxRows").GetInt32());
+        var rid = start.P("request.id").GetString();
+
+        var imp = await (await c.PostAsJsonAsync("/api/imports/manual", new
+        {
+            requestId = rid,
+            vehicles = new object[]
+            {
+                new { plate = "ي د و 4401", branchId = "B-11", fuelType = "gasoline95", limitAmount = 1500, limitPeriod = "monthly", make = "تويوتا كامري" },
+                new { plate = "ي د و 4402", branchId = "B-12", fuelType = "diesel", limitAmount = 300, limitPeriod = "weekly" },
+                new { plate = "ي د و 4401", branchId = "B-11", fuelType = "gasoline95", limitAmount = 1500, limitPeriod = "monthly" }, // نفس المركبة مرتين
+            }
+        })).Json();
+        var bid = imp.P("batch.id").GetString();
+        Assert.Equal("preview", imp.P("request.status").GetString());
+        Assert.Equal(2, imp.P("counts.valid").GetInt32());
+        Assert.Equal(1, imp.P("counts.duplicate").GetInt32());
+        Assert.Equal(0L, await P.SbxScalar("SELECT COUNT(*) FROM \"Vehicles\" WHERE \"Plate\" LIKE '%440%'"));
+
+        imp = await (await c.Post($"/api/imports/{bid}/confirm")).Json();
+        await P.RunWorkers();
+        imp = await (await c.GetAsync($"/api/imports/{bid}")).Json();
+        Assert.Equal("completed", imp.P("request.status").GetString());
+        Assert.Equal(2, imp.GetProperty("rows").EnumerateArray().Count(r => r.S("status") == "saved"));
+
+        var api = P.Sandbox.CreateClient();
+        api.DefaultRequestHeaders.Add("X-Api-Key", "sandbox-test-key"); api.DefaultRequestHeaders.Add("X-Acting-User", "U-1001");
+        var list = await (await api.GetAsync("/v1/companies/C-1001/vehicles")).Json();
+        var w = list.EnumerateArray().Single(x => x.S("plateDisplay") == "ي د و 4402");
+        Assert.Equal("diesel", w.S("fuelType")); Assert.Equal(300m, w.D("limitAmount")); Assert.Equal("weekly", w.S("limitPeriod")); Assert.Equal("B-12", w.S("branchId"));
+        Assert.Contains("ي د و 4401", await (await P.Portal("U-1001")).GetStringAsync("/vehicles"));
+
+        // مدير فرع جدة لا يضيف مركبة لفرع الرياض
+        var m = await P.Employee("U-1003");
+        var ms = await m.Chat("ابي اضيف سياره");
+        var bad = await (await m.PostAsJsonAsync("/api/imports/manual", new { requestId = ms.P("request.id").GetString(), vehicles = new[] { new { plate = "ي د و 4409", branchId = "B-11", fuelType = "diesel", limitAmount = 300, limitPeriod = "weekly" } } })).Json();
+        Assert.Equal(1, bad.P("counts.invalid").GetInt32());
+        Assert.Contains("صلاحيتك", bad.GetProperty("rows")[0].S("issues"));
+    }
+
+    [Fact]
+    public async Task Excel_file_over_200_vehicles_is_rejected_before_anything_is_saved()
+    {
+        var c = await P.Employee("U-1001");
+        var start = await c.Chat("ابي اضيف سيارات من ملف اكسل");
+        var file = Xlsx.Vehicles(Enumerable.Range(1, 201).Select(i => ($"ت ج ر {5000 + i}", "الرياض", "91", "500")).ToArray());
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(file), "file", "big.xlsx");
+        content.Add(new StringContent(start.P("request.id").GetString()!), "requestId");
+        var res = await c.PostAsync("/api/imports", content);
+        Assert.Equal(422, (int)res.StatusCode);
+        Assert.Contains("200", await res.Content.ReadAsStringAsync());
+        Assert.Equal(0L, await P.SbxScalar("SELECT COUNT(*) FROM \"Vehicles\" WHERE \"Plate\" LIKE '%تجر%'"));
     }
 
     [Fact]

@@ -234,6 +234,15 @@ api.MapPost("/imports", async (HttpContext ctx, Requests rq, ImportService svc, 
     else r = await rq.NewAsync(u, "vehicles_import", "button", null, "button", ct);
     return Results.Ok(await svc.UploadAsync(u, r, file, ct));
 }).DisableAntiforgery();
+api.MapPost("/imports/manual", async (HttpContext ctx, ManualBody b, Requests rq, ImportService svc, CancellationToken ct) =>
+{
+    var u = await U(ctx);
+    if (!u.Company.PilotEnabled) throw new AppError(403, "pilot_off", "مفتاح غير مفعّل لشركتك.");
+    Request r;
+    if (b.RequestId is { } rid && (r = await rq.GetOwnAsync(u, rid, ct)).Kind == "vehicles_import" && r.Status == "preview" && r.ParamsJson is null) { }
+    else r = await rq.NewAsync(u, "vehicles_import", "button", null, "button", ct);
+    return Results.Ok(await svc.ManualAsync(u, r, b.Vehicles ?? [], ct));
+});
 api.MapGet("/imports/{id:guid}", async (HttpContext ctx, Guid id, ImportService svc, CancellationToken ct) => Results.Ok(await svc.ViewAsync(await U(ctx), id, ct)));
 api.MapPut("/imports/{id:guid}/mapping", async (HttpContext ctx, Guid id, MappingBody b, ImportService svc, CancellationToken ct) =>
     Results.Ok(await svc.SetMappingAsync(await U(ctx), id, b.Mapping ?? [], b.Defaults, ct)));
@@ -357,6 +366,7 @@ if (testEnv)
 app.Run();
 
 public partial class Program;
+public record ManualBody(Guid? RequestId, List<ManualVehicle>? Vehicles);
 public record ExchangeBody(string? Code);
 public record PeriodBody(DateOnly? From, DateOnly? To, string? Branch);
 public record SendBody(int[]? RecipientIds, string? Channel);

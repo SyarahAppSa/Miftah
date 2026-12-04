@@ -267,22 +267,56 @@ function schedulePreview(c) {
 
 // ---------------- المركبات ----------------
 function importStart(c) {
-  const d = bot(`${state(c.request)}<h3>إضافة مركبات من Excel</h3>
-    <p class="sub">ارفع ملفك كما هو. أطابق الأعمدة وأعرض لك الصفوف الصحيحة والمكررة واللي تحتاج تصحيح قبل أي حفظ.</p>
-    <form class="up"><input type="file" name="file" accept=".xlsx,.csv" required aria-label="ملف المركبات">
-    <div class="actions"><button class="primary">ارفع وراجع</button><a class="btn small" href="/api/imports/template.xlsx" download>نموذج جاهز</a></div></form>`);
-  d.querySelector('.up').addEventListener('submit', async e => {
+  const st = c.start || c;
+  const max = st.maxRows || 200, maxManual = st.maxManual || 20;
+  const d = bot(`${state(c.request)}<h3>إضافة مركبات</h3>
+    <div class="seg" role="tablist"><button type="button" class="on" data-m="x" role="tab" aria-selected="true">من ملف Excel</button><button type="button" data-m="m" role="tab" aria-selected="false">يدويًا</button></div>
+    <form class="up"><p class="sub">ارفع ملفك كما هو، حتى <b>${max}</b> مركبة في الملف. أطابق الأعمدة وأعرض لك الصفوف الصحيحة والمكررة واللي تحتاج تصحيح قبل أي حفظ.</p>
+    <input type="file" name="file" accept=".xlsx,.csv" required aria-label="ملف المركبات">
+    <div class="actions"><button class="primary">ارفع وراجع</button><a class="btn small" href="/api/imports/template.xlsx" download>نموذج جاهز</a></div></form>
+    <form class="man" hidden><p class="sub">لمركبة أو أكثر بدون ملف (حتى ${maxManual}). تراجعها قبل الحفظ.</p>
+    <div class="mrows"></div>
+    <div class="actions"><button type="button" class="small add">+ مركبة أخرى</button><button class="primary">راجع قبل الحفظ</button></div></form>`);
+  const up = d.querySelector('.up'), man = d.querySelector('.man'), rows = d.querySelector('.mrows');
+  d.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    d.querySelectorAll('.seg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    up.hidden = b.dataset.m !== 'x'; man.hidden = b.dataset.m !== 'm';
+    if (!man.hidden && !rows.children.length) addRow();
+  }));
+  const branchOpts = `<option value="">اختر الفرع</option>${(st.branches || []).map(x => `<option value="${esc(x.id)}" ${x.id === st.defaultBranch ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}`;
+  function renumber() { [...rows.children].forEach((r, i) => { r.querySelector('.n').textContent = `مركبة ${i + 1}`; r.querySelector('.rm').hidden = rows.children.length === 1; }); d.querySelector('.add').disabled = rows.children.length >= maxManual; }
+  function addRow() {
+    if (rows.children.length >= maxManual) return;
+    const r = document.createElement('fieldset'); r.className = 'mrow';
+    r.innerHTML = `<legend><span class="n"></span><button type="button" class="rm" aria-label="حذف المركبة">✕</button></legend>
+      <div class="row2"><div><label>رقم اللوحة</label><input data-f="plate" required placeholder="مثل: أ ب ج 1234" autocomplete="off"></div>
+      <div><label>الفرع</label><select data-f="branchId" required>${branchOpts}</select></div></div>
+      <div class="row2"><div><label>نوع الوقود</label><select data-f="fuelType">${opts(FUEL, 'gasoline91')}</select></div>
+      <div><label>حد الوقود (ريال)</label><input data-f="limitAmount" type="number" min="1" max="20000" value="1000" required></div></div>
+      <div class="row2"><div><label>دورة الحد</label><select data-f="limitPeriod">${opts(PERIOD, 'monthly')}</select></div>
+      <div><label>الطراز <span class="muted">(اختياري)</span></label><input data-f="make" placeholder="مثل: تويوتا هايلكس"></div></div>`;
+    r.querySelector('.rm').addEventListener('click', () => { r.remove(); renumber(); });
+    rows.appendChild(r); renumber(); r.querySelector('[data-f=plate]').focus();
+  }
+  d.querySelector('.add').addEventListener('click', addRow);
+  man.addEventListener('submit', async e => {
+    e.preventDefault();
+    const vehicles = [...rows.children].map(r => { const o = {}; r.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim() || null); o.limitAmount = o.limitAmount ? Number(o.limitAmount) : null; return o; });
+    await busy(e.submitter, async () => { const res = await api('POST', '/api/imports/manual', { requestId: c.request.id, vehicles }); done(`أرسلت ${vehicles.length} مركبة للمعاينة أدناه.`); render(res); });
+  });
+  up.addEventListener('submit', async e => {
     e.preventDefault();
     const fd = new FormData(e.target); fd.append('requestId', c.request.id);
-    await busy(e.target.querySelector('button'), async () => render(await api('POST', '/api/imports', fd)));
+    await busy(e.target.querySelector('button'), async () => { const res = await api('POST', '/api/imports', fd); done('رُفع الملف — المعاينة أدناه.'); render(res); });
   });
+  function done(msg) { d.querySelector('.seg').remove(); up.remove(); man.outerHTML = `<p class="muted">${esc(msg)}</p>`; }
 }
 const ROWST = { valid: 'صحيحة', duplicate: 'مكررة في الملف', exists: 'موجودة مسبقًا', invalid: 'تحتاج تصحيح', queued: 'في الطابور', sending: 'جاري الحفظ', saved: 'محفوظة', failed: 'متعثرة' };
 function importCard(c, el) {
   const b = c.batch; const draft = b.status === 'draft'; const running = b.status === 'running';
   const cnt = k => c.counts[k] || 0;
   const branchSel = (v) => `<select data-f="branchId"><option value="">—</option>${c.branches.map(x => `<option value="${x.id}" ${x.id === v ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
-  const html = `${state(c.request)}<h3>مركبات من «${esc(b.fileName)}»</h3>
+  const html = `${state(c.request)}<h3>${b.fileName === 'إضافة يدوية' ? 'مركبات مضافة يدويًا' : `مركبات من «${esc(b.fileName)}»`}</h3>
     <div class="row" style="gap:6px">${['valid', 'duplicate', 'exists', 'invalid', 'queued', 'sending', 'saved', 'failed'].filter(k => cnt(k)).map(k => `<span class="pill ${k === 'valid' || k === 'saved' ? 'ok' : k === 'invalid' || k === 'failed' ? 'err' : k === 'queued' || k === 'sending' ? 'brand' : 'warn'}" data-c="${k}">${ROWST[k]}: ${cnt(k)}</span>`).join('')}</div>
     ${draft ? `<details><summary>مطابقة الأعمدة والقيم الافتراضية</summary><form class="map">
       ${Object.entries(c.fields).map(([k, v]) => `<div class="row2"><label>${esc(v)}</label><select name="${k}"><option value="-1">— غير موجود —</option>${b.headers.map((h, i) => `<option value="${i}" ${b.mapping[k] === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></div>`).join('')}
