@@ -97,7 +97,7 @@ public class ReportService(MiftahDb db, ISyarahClient syarah, Requests requests,
             if (rc.Channel != i.Channel) throw new AppError(422, "recipient_channel", $"المستلم «{rc.Name}» مسجل على قناة أخرى.");
             chosen.Add(rc);
         }
-        if (chosen.Count > 10) throw new AppError(422, "too_many", "الحد الأقصى ١٠ مستلمين.");
+        if (chosen.Count > 10) throw new AppError(422, "too_many", "الحد الأقصى 10 مستلمين.");
         return new(i.Frequency, time, dow, dom, i.Channel, chosen, b);
     }
 

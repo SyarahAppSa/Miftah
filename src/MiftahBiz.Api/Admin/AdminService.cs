@@ -373,7 +373,7 @@ public class HealthMonitor(IServiceScopeFactory sf, IConfiguration cfg, ILogger<
             var since = DateTimeOffset.UtcNow.AddHours(-24);
             var failed = await db.Outbox.CountAsync(o => o.Channel == ch && (o.Status == "failed" || o.Status == "unknown") && o.CreatedAt > since, ct);
             var name = router.For(ch).Name;
-            await Rec(ch, () => Task.FromResult((failed == 0, (name == "test_inbox" ? "صندوق مستلم الاختبار (لا مزود حقيقي مضبوط)" : name) + (failed > 0 ? $" · {failed} متعثرة خلال ٢٤ ساعة" : ""))));
+            await Rec(ch, () => Task.FromResult((failed == 0, (name == "test_inbox" ? "صندوق مستلم الاختبار (لا مزود حقيقي مضبوط)" : name) + (failed > 0 ? $" · {failed} متعثرة خلال 24 ساعة" : ""))));
         }
         var overdue = await db.Schedules.CountAsync(x => x.Status == "active" && x.NextRunAt < DateTimeOffset.UtcNow.AddMinutes(-5), ct);
         var failedRuns = await db.ReportRuns.CountAsync(x => x.Status == "failed", ct);

@@ -48,7 +48,7 @@ public class ImportService(MiftahDb db, ISyarahClient syarah, Requests requests,
     public async Task<object> UploadAsync(UserCtx u, Request r, IFormFile file, CancellationToken ct)
     {
         await GuardAsync(u, ct);
-        if (file.Length == 0 || file.Length > cfg.GetValue("Import:MaxBytes", 2_000_000)) throw new AppError(413, "file_size", "حجم الملف غير مقبول (الحد ٢ ميجابايت).");
+        if (file.Length == 0 || file.Length > cfg.GetValue("Import:MaxBytes", 2_000_000)) throw new AppError(413, "file_size", "حجم الملف غير مقبول (الحد 2 ميجابايت).");
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         List<string[]> table;
         await using (var st = file.OpenReadStream())

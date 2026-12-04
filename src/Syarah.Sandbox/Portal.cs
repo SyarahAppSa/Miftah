@@ -88,7 +88,7 @@ public static class Portal
 <div class="stat"><span>عدد الحركات</span><b data-k="count">{s.Count}</b></div></div>
 <div class="card tablewrap"><table><thead><tr><th>المرجع</th><th>التاريخ</th><th>البيان</th><th>دائن</th><th>مدين</th></tr></thead><tbody>
 {string.Concat(s.Lines.Take(200).Select(l => $"<tr><td>{H(l.Ref)}</td><td>{l.At.ToOffset(Riyadh.Offset):yyyy-MM-dd HH:mm}</td><td>{H(l.Description)}</td><td>{(l.Credit > 0 ? N(l.Credit) : "")}</td><td>{(l.Debit > 0 ? N(l.Debit) : "")}</td></tr>"))}
-</tbody></table>{(s.Lines.Count > 200 ? "<p class='muted'>يعرض أول ٢٠٠ حركة</p>" : "")}</div>
+</tbody></table>{(s.Lines.Count > 200 ? "<p class='muted'>يعرض أول 200 حركة</p>" : "")}</div>
 """;
 
     public static string VehiclesPage(List<Vehicle> list, Dictionary<string, string> branches) => $"""

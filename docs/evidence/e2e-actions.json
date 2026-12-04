@@ -1,0 +1,16 @@
+{
+  "vehicles": {
+    "stateBeforeConfirm": "معاينة — لم يُنفّذ بعد",
+    "finalState": "محفوظة · رقم العملية OP-54785447",
+    "savedRows": 1,
+    "syarahVehicleIds": [
+      "V-604432"
+    ],
+    "portalRowsFromMiftah": 8
+  },
+  "schedule": {
+    "nextRun": "2026-12-06 08:00",
+    "state": "محفوظة · رقم الجدول SC-KQXN65"
+  },
+  "pageErrors": []
+}
