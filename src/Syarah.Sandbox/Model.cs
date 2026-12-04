@@ -20,6 +20,14 @@ public class SandboxDb(DbContextOptions<SandboxDb> o) : DbContext(o)
     public DbSet<Recipient> Recipients => Set<Recipient>();
     public DbSet<LaunchCode> LaunchCodes => Set<LaunchCode>();
     public DbSet<Operation> Operations => Set<Operation>();
+    public DbSet<ConsumptionGroup> Groups => Set<ConsumptionGroup>();
+    public DbSet<Driver> Drivers => Set<Driver>();
+    public DbSet<VehicleMove> Moves => Set<VehicleMove>();
+    public DbSet<LimitChange> Limits => Set<LimitChange>();
+    public DbSet<Station> Stations => Set<Station>();
+    public DbSet<StationBan> Bans => Set<StationBan>();
+    public DbSet<Trip> Trips => Set<Trip>();
+    public DbSet<SupportTicket> Tickets => Set<SupportTicket>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -30,6 +38,13 @@ public class SandboxDb(DbContextOptions<SandboxDb> o) : DbContext(o)
         b.Entity<Vehicle>().HasIndex(x => new { x.CompanyId, x.Plate }).IsUnique();
         b.Entity<LaunchCode>().HasKey(x => x.Code);
         b.Entity<Operation>().HasKey(x => x.Key);
+        b.Entity<ConsumptionGroup>().Property(x => x.MonthlyLimit).HasPrecision(12, 2);
+        b.Entity<LimitChange>().Property(x => x.OldValue).HasPrecision(12, 2);
+        b.Entity<LimitChange>().Property(x => x.NewValue).HasPrecision(12, 2);
+        b.Entity<Trip>().Property(x => x.Km).HasPrecision(8, 1);
+        b.Entity<Station>().Property(x => x.Id).ValueGeneratedNever();
+        b.Entity<StationBan>().HasIndex(x => new { x.CompanyId, x.StationId }).IsUnique();
+        b.Entity<Trip>().HasIndex(x => new { x.CompanyId, x.StartAt });
     }
 }
 
@@ -69,6 +84,7 @@ public class Vehicle
     public int? ManufacturerId { get; set; } public int? ModelId { get; set; } public string? Color { get; set; }
     public string Vin { get; set; } = ""; public string? InternalNo { get; set; } public int? Year { get; set; }
     public decimal? TankCapacity { get; set; } public decimal? ConsumptionRate { get; set; } public long? Odometer { get; set; } public bool QrEnabled { get; set; }
+    public int? GroupId { get; set; }
 }
 public class Recipient { public int Id { get; set; } public string CompanyId { get; set; } = ""; public string Name { get; set; } = ""; public string Channel { get; set; } = "email"; public string Address { get; set; } = ""; public bool Verified { get; set; } public string? UserId { get; set; } }
 public class LaunchCode { public string Code { get; set; } = ""; public string UserId { get; set; } = ""; public DateTimeOffset ExpiresAt { get; set; } public bool Used { get; set; } }
@@ -78,8 +94,11 @@ public class Operation { public string Key { get; set; } = ""; public string Com
 public static class Perm
 {
     public const string StatementView = "statement.view", StatementDownload = "statement.download", ReportsView = "reports.view", ReportsSchedule = "reports.schedule",
-        VehiclesView = "vehicles.view", VehiclesCreate = "vehicles.create", WalletView = "wallet.view", BalanceTransfer = "balance.transfer";
-    public static readonly string All = string.Join(',', StatementView, StatementDownload, ReportsView, ReportsSchedule, VehiclesView, VehiclesCreate, WalletView, BalanceTransfer);
+        VehiclesView = "vehicles.view", VehiclesCreate = "vehicles.create", WalletView = "wallet.view", BalanceTransfer = "balance.transfer",
+        DriversView = "drivers.view", DriversManage = "drivers.manage", StationsManage = "stations.manage", TripsView = "trips.view", InvoicesView = "invoices.view",
+        UsersView = "users.view", SupportCreate = "support.create";
+    public static readonly string All = string.Join(',', StatementView, StatementDownload, ReportsView, ReportsSchedule, VehiclesView, VehiclesCreate, WalletView, BalanceTransfer,
+        DriversView, DriversManage, StationsManage, TripsView, InvoicesView, UsersView, SupportCreate);
 }
 
 public static class Riyadh
@@ -105,6 +124,8 @@ public static class Plates
         }
         return sb.ToString();
     }
+    /// <summary>للبحث: توحيد اللوحة + توحيد الألف والتاء المربوطة والياء</summary>
+    public static string Fold(string? raw) => Normalize(raw).Replace('أ', 'ا').Replace('إ', 'ا').Replace('آ', 'ا').Replace('ة', 'ه').Replace('ى', 'ي');
 }
 
 public static class Pw { public static string Hash(string p) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("sbx:" + p))); }
@@ -129,8 +150,8 @@ public static class Seed
         Co("C-1002", "مؤسسة الرواد للتوزيع", "1010987654", false, [("B-21", "فرع الرياض", "الرياض"), ("B-22", "فرع القصيم", "بريدة")]);
         Co("C-1003", "شركة الأفق للمقاولات", "4030111222", true, [("B-31", "فرع مكة", "مكة المكرمة")]);
 
-        string fin = string.Join(',', Perm.StatementView, Perm.StatementDownload, Perm.ReportsView, Perm.ReportsSchedule, Perm.WalletView, Perm.VehiclesView);
-        string mgr = string.Join(',', Perm.StatementView, Perm.ReportsView, Perm.ReportsSchedule, Perm.VehiclesView, Perm.VehiclesCreate, Perm.WalletView);
+        string fin = string.Join(',', Perm.StatementView, Perm.StatementDownload, Perm.ReportsView, Perm.ReportsSchedule, Perm.WalletView, Perm.VehiclesView, Perm.InvoicesView, Perm.SupportCreate);
+        string mgr = string.Join(',', Perm.StatementView, Perm.ReportsView, Perm.ReportsSchedule, Perm.VehiclesView, Perm.VehiclesCreate, Perm.WalletView, Perm.DriversView, Perm.DriversManage, Perm.TripsView, Perm.SupportCreate);
         void U(string id, string co, string name, string role, string perms, string? branches, string email, string phone) =>
             db.Users.Add(new PortalUser { Id = id, CompanyId = co, Name = name, Role = role, Permissions = perms, BranchIds = branches, Email = email, Phone = phone, PasswordHash = pw });
         U("U-1001", "C-1001", "نورة الشهري", "مالك الحساب", Perm.All, null, "noura@nukhba.test", "+966500001001");

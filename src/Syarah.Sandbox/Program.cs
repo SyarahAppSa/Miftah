@@ -29,12 +29,15 @@ using (var scope = app.Services.CreateScope())
     else
     {
         // قاعدة المحاكي بيانات اختبار فقط: إن كانت بمخطط أقدم (بلا حقول نموذج المركبات) تُعاد من الصفر
+        // (أو بلا جداول خدمات البوابة الأخرى) تُعاد من الصفر
         if (await db.Database.CanConnectAsync() && await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'Vehicles'").SingleAsync() > 0
-            && await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE table_name = 'Vehicles' AND column_name = 'Vin'").SingleAsync() == 0)
+            && (await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE table_name = 'Vehicles' AND column_name = 'GroupId'").SingleAsync() == 0
+                || await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'Tickets'").SingleAsync() == 0))
             await db.Database.EnsureDeletedAsync();
         await db.Database.EnsureCreatedAsync();
     }
     await Seed.RunAsync(db);
+    await PortalData.SeedAsync(db);
 }
 
 var cfg = app.Configuration;
@@ -103,12 +106,32 @@ v1.MapGet("/companies/{cid}/statement", async (string cid, DateOnly from, DateOn
 });
 
 // ---------- الاستهلاك ----------
-v1.MapGet("/companies/{cid}/consumption", async (string cid, DateOnly from, DateOnly to, string? branchId, HttpRequest req, SandboxDb db) =>
+v1.MapGet("/companies/{cid}/consumption", async (string cid, DateOnly from, DateOnly to, string? branchId, string? vehicleId, string? plate, HttpRequest req, SandboxDb db) =>
 {
+    Vehicle? veh = null;
+    if (!string.IsNullOrEmpty(vehicleId) || !string.IsNullOrWhiteSpace(plate))
+    {
+        var (e0, userScope) = await Guard.CheckAsync(db, req, cid, Perm.ReportsView, null); // الشركة والصلاحية أولًا
+        if (e0 is not null) return e0;
+        var all = await db.Vehicles.Where(v => v.CompanyId == cid).ToListAsync();
+        if (!string.IsNullOrEmpty(vehicleId)) veh = all.FirstOrDefault(v => v.Id == vehicleId);
+        else
+        {
+            // اللوحة كما يكتبها العميل: بالحروف والأرقام، أو الأرقام فقط. البحث ضمن فروع المستخدم فقط
+            var key = Plates.Fold(plate!); var digits = new string(key.Where(char.IsDigit).ToArray());
+            var mine = all.Where(v => userScope is null || userScope.Contains(v.BranchId)).ToList();
+            var hits = mine.Where(v => Plates.Fold(v.PlateDisplay) == key).ToList();
+            if (hits.Count == 0 && digits.Length > 0 && digits.Length == key.Length) hits = mine.Where(v => v.PlateNumber == digits).ToList();
+            if (hits.Count > 1) return Results.Json(new { code = "VEHICLE_AMBIGUOUS", message = $"أكثر من مركبة بالرقم {digits}", candidates = hits.Select(v => v.PlateDisplay) }, statusCode: 409);
+            veh = hits.FirstOrDefault();
+        }
+        if (veh is null) return Results.Json(new { code = "VEHICLE_NOT_FOUND", message = "ما فيه مركبة بهذه اللوحة ضمن فروعك" }, statusCode: 404);
+        branchId = veh.BranchId; // صلاحية تقرير المركبة = صلاحية فرعها
+    }
     var (err, scope) = await Guard.CheckAsync(db, req, cid, Perm.ReportsView, branchId);
     if (err is not null) return err;
     if (to < from) return Rule("INVALID_PERIOD", "الفترة غير صالحة");
-    return Results.Ok(await Statements.ConsumptionAsync(db, cid, from, to, scope));
+    return Results.Ok(await Statements.ConsumptionAsync(db, cid, from, to, scope, veh));
 });
 
 // ---------- المركبات ----------
@@ -202,6 +225,8 @@ v1.MapPost("/companies/{cid}/transfers", async (string cid, TransferBody body, H
         return (201, new { transferId = r, fromBalanceAfter = await Statements.BalanceAsync(db, cid, body.From), toBalanceAfter = await Statements.BalanceAsync(db, cid, body.To) });
     });
 });
+
+PortalData.Map(v1);
 
 // ---------- أدوات بيئة الاختبار فقط ----------
 if (allowDev)
@@ -318,13 +343,13 @@ public static class Ctx
 /// <summary>تحقق سيارة آب نفسها من نطاق المستخدم المنفّذ (X-Acting-User) — طبقة ثانية بعد تحقق مفتاح</summary>
 public static class Guard
 {
-    public static async Task<(IResult? err, string[]? scope)> CheckAsync(SandboxDb db, HttpRequest req, string cid, string perm, string? branchId, bool allowAllForScoped = false)
+    public static async Task<(IResult? err, string[]? scope)> CheckAsync(SandboxDb db, HttpRequest req, string cid, string? perm, string? branchId, bool allowAllForScoped = false)
     {
         var uid = req.Headers["X-Acting-User"].ToString();
         var u = string.IsNullOrEmpty(uid) ? null : await db.Users.FindAsync(uid);
         if (u is null || !u.Active) return (Results.Json(new { code = "NO_ACTING_USER", message = "المستخدم المنفّذ غير معروف" }, statusCode: 403), null);
         if (u.CompanyId != cid) return (Results.Json(new { code = "OUT_OF_SCOPE", message = "خارج نطاق شركتك" }, statusCode: 403), null);
-        if (!u.Perms().Contains(perm)) return (Results.Json(new { code = "FORBIDDEN", message = "لا تملك الصلاحية" }, statusCode: 403), null);
+        if (perm is not null && !u.Perms().Contains(perm)) return (Results.Json(new { code = "FORBIDDEN", message = "لا تملك الصلاحية" }, statusCode: 403), null);
         var scope = u.Scope();
         if (!string.IsNullOrEmpty(branchId) && branchId != "main")
         {
@@ -403,21 +428,26 @@ public static class Statements
         };
     }
 
-    public static async Task<object> ConsumptionAsync(SandboxDb db, string cid, DateOnly from, DateOnly to, string[]? scope)
+    public static async Task<object> ConsumptionAsync(SandboxDb db, string cid, DateOnly from, DateOnly to, string[]? scope, Vehicle? veh = null)
     {
         var f = Riyadh.StartOf(from); var tEnd = Riyadh.StartOf(to.AddDays(1));
         var q = db.Txns.Where(t => t.CompanyId == cid && t.Kind == "fuel" && t.At >= f && t.At < tEnd);
         if (scope is not null) q = q.Where(t => t.BranchId != null && scope.Contains(t.BranchId));
-        var rows = await q.Select(t => new { t.BranchId, t.VehicleId, t.Amount, t.Liters }).ToListAsync();
+        if (veh is not null) q = q.Where(t => t.VehicleId == veh.Id);
+        var rows = await q.OrderBy(t => t.At).ThenBy(t => t.Id).Select(t => new { t.Ref, t.At, t.BranchId, t.VehicleId, t.Station, t.Amount, t.Liters }).ToListAsync();
         var branches = await db.Branches.Where(b => b.CompanyId == cid).ToDictionaryAsync(b => b.Id, b => b.Name);
-        var vehicles = await db.Vehicles.Where(v => v.CompanyId == cid).ToDictionaryAsync(v => v.Id, v => v.PlateDisplay);
+        var vehicles = await db.Vehicles.Where(v => v.CompanyId == cid).ToDictionaryAsync(v => v.Id);
         var byBranch = rows.GroupBy(r => r.BranchId!).Select(g => new { branchId = g.Key, name = branches.GetValueOrDefault(g.Key), amount = g.Sum(x => x.Amount), liters = g.Sum(x => x.Liters), count = g.Count() }).OrderByDescending(x => x.amount).ToList();
-        var byVehicle = rows.GroupBy(r => r.VehicleId!).Select(g => new { vehicleId = g.Key, plate = vehicles.GetValueOrDefault(g.Key), amount = g.Sum(x => x.Amount), liters = g.Sum(x => x.Liters), count = g.Count() }).OrderByDescending(x => x.liters).ToList();
+        var byVehicle = rows.GroupBy(r => r.VehicleId!).Select(g => { var v = vehicles.GetValueOrDefault(g.Key); return new { branchId = v?.BranchId, vehicleId = g.Key, name = v?.Code, plate = v?.PlateDisplay, amount = g.Sum(x => x.Amount), liters = g.Sum(x => x.Liters), count = g.Count() }; })
+            .OrderByDescending(x => x.liters).ThenBy(x => x.vehicleId).ToList();
         return new
         {
             companyId = cid, from, to, scope = scope ?? Array.Empty<string>(), currency = "SAR",
             totalAmount = rows.Sum(r => r.Amount), totalLiters = rows.Sum(r => r.Liters), fillCount = rows.Count,
-            topBranch = byBranch.FirstOrDefault(), topVehicle = byVehicle.FirstOrDefault(), byBranch, generatedAt = DateTimeOffset.UtcNow
+            topBranch = byBranch.FirstOrDefault(), topVehicle = byVehicle.FirstOrDefault(), byBranch, byVehicle,
+            vehicle = veh is null ? null : new { veh.Id, veh.BranchId, branchName = branches.GetValueOrDefault(veh.BranchId), veh.Plate, veh.PlateDisplay, veh.Code, veh.FuelType, veh.VehicleType, veh.Status },
+            fills = veh is null ? null : rows.Select(r => new { r.Ref, at = r.At, r.Station, r.Liters, r.Amount }).ToList(),
+            generatedAt = DateTimeOffset.UtcNow
         };
     }
 

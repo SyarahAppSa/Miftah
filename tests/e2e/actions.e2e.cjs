@@ -18,7 +18,7 @@ const suffix = String(Date.now()).slice(-3);
   await frame.waitForSelector('.quick button');
 
   // ---- المركبات: يحمّل نموذج سيارة آب من مفتاح ← يعبّيه ← يرفعه ← يصحح صفًا من المحادثة ----
-  await frame.click('.quick button[data-act=vehicles]');
+  await frame.click('.quick button[data-go-act=vehicles]');
   await frame.waitForSelector('form.up input[type=file]');
   const [dl] = await Promise.all([page.waitForEvent('download'), frame.click('form.up a[download]')]);
   const tmp = require('os').tmpdir(), tpl = path.join(tmp, `tpl-${suffix}.xlsx`), filled = path.join(tmp, `filled-${suffix}.xlsx`);

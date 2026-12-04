@@ -8,7 +8,7 @@ namespace MiftahBiz.Api.Syarah;
 /// <summary>انقطاع أو مهلة أو 5xx من سيارة آب: الطلب يبقى محفوظًا ويُستكمل لاحقًا</summary>
 public class SyarahUnavailableException(string message) : Exception(message);
 /// <summary>رفض من قواعد سيارة آب أو صلاحياتها (4xx) برسالتها</summary>
-public class SyarahRuleException(int status, string code, string message) : Exception(message) { public int Status { get; } = status; public string Code { get; } = code; }
+public class SyarahRuleException(int status, string code, string message, string[]? candidates = null) : Exception(message) { public int Status { get; } = status; public string Code { get; } = code; public string[]? Candidates { get; } = candidates; }
 
 public record Branch(string Id, string Name, string City);
 public record SyarahContext(SyarahUser User, SyarahCompany Company, string[] Permissions, string[]? BranchScope, List<Branch> Branches);
@@ -17,7 +17,11 @@ public record SyarahCompany(string Id, string Name);
 public record StatementLine(string Ref, DateTimeOffset At, string Kind, string? BranchId, string? Vehicle, string Description, string? Station, decimal Liters, decimal Credit, decimal Debit, decimal Balance);
 public record Statement(string StatementRef, string CompanyId, DateOnly From, DateOnly To, string[] Scope, string Currency, decimal OpeningBalance, decimal TotalCredits, decimal TotalDebits, decimal ClosingBalance, int Count, decimal Liters, List<StatementLine> Lines, DateTimeOffset GeneratedAt);
 public record TopItem(string? BranchId, string? VehicleId, string? Name, string? Plate, decimal Amount, decimal Liters, int Count);
-public record Consumption(string CompanyId, DateOnly From, DateOnly To, string[] Scope, decimal TotalAmount, decimal TotalLiters, int FillCount, TopItem? TopBranch, TopItem? TopVehicle, List<TopItem> ByBranch, DateTimeOffset GeneratedAt);
+public record Consumption(string CompanyId, DateOnly From, DateOnly To, string[] Scope, decimal TotalAmount, decimal TotalLiters, int FillCount, TopItem? TopBranch, TopItem? TopVehicle, List<TopItem> ByBranch, DateTimeOffset GeneratedAt,
+    List<TopItem>? ByVehicle = null, VehicleInfo? Vehicle = null, List<Fill>? Fills = null);
+/// <summary>المركبة في تقرير مركبة واحدة</summary>
+public record VehicleInfo(string Id, string BranchId, string? BranchName, string Plate, string PlateDisplay, string? Code, string FuelType, string? VehicleType, string Status);
+public record Fill(string Ref, DateTimeOffset At, string? Station, decimal Liters, decimal Amount);
 public record VehicleDto(string Id, string BranchId, string Plate, string PlateDisplay, string FuelType, string Status, string? Code = null, string? Vin = null, string? InternalNo = null, string? VehicleType = null);
 /// <summary>إضافة مركبة — نفس حقول نموذج استيراد المركبات في سيارة آب (بلا بيانات السائق)</summary>
 public record NewVehicle(string BranchId, string Code, string? NameAr, string? NameEn, string PlateNumber, string[] PlateLetters, string PlateDisplay,
@@ -37,7 +41,7 @@ public interface ISyarahClient
     Task<SyarahContext> ExchangeAsync(string code, CancellationToken ct);
     Task<SyarahContext?> ContextAsync(string userId, CancellationToken ct);
     Task<Statement> StatementAsync(string uid, string cid, DateOnly from, DateOnly to, string? branchId, CancellationToken ct);
-    Task<Consumption> ConsumptionAsync(string uid, string cid, DateOnly from, DateOnly to, string? branchId, CancellationToken ct);
+    Task<Consumption> ConsumptionAsync(string uid, string cid, DateOnly from, DateOnly to, string? branchId, CancellationToken ct, string? plate = null);
     Task<List<VehicleDto>> VehiclesAsync(string uid, string cid, CancellationToken ct);
     Task<WriteResult> CreateVehicleAsync(string uid, string cid, NewVehicle v, string idempotencyKey, CancellationToken ct);
     Task<OperationLookup> OperationAsync(string cid, string idempotencyKey, CancellationToken ct);
@@ -45,6 +49,10 @@ public interface ISyarahClient
     Task<List<Wallet>> WalletsAsync(string uid, string cid, CancellationToken ct);
     Task<WriteResult> TransferAsync(string uid, string cid, NewTransfer t, string idempotencyKey, CancellationToken ct);
     Task<bool> HealthAsync(CancellationToken ct);
+    /// <summary>قراءة من خدمات البوابة الأخرى (مسار تحت /companies/{cid}/) بهوية المستخدم المنفّذ</summary>
+    Task<JsonElement> GetJsonAsync(string uid, string cid, string path, IEnumerable<KeyValuePair<string, string?>> query, CancellationToken ct);
+    /// <summary>كتابة على خدمات البوابة الأخرى بمفتاح منع تكرار</summary>
+    Task<WriteResult> WriteJsonAsync(string uid, string cid, HttpMethod method, string path, object? body, string idempotencyKey, CancellationToken ct);
 }
 
 /// <summary>عميل واجهة سيارة آب v1 (docs/SYARAH_API_CONTRACT.md). مفتاح الربط في الترويسة، والمستخدم المنفّذ في X-Acting-User</summary>
@@ -78,7 +86,8 @@ public class HttpSyarahClient(HttpClient http) : ISyarahClient
         try
         {
             var e = await res.Content.ReadFromJsonAsync<JsonElement>(J, ct);
-            return new SyarahRuleException((int)res.StatusCode, e.TryGetProperty("code", out var c) ? c.GetString() ?? "ERROR" : "ERROR", e.TryGetProperty("message", out var m) ? m.GetString() ?? "" : "رفض من سيارة آب");
+            return new SyarahRuleException((int)res.StatusCode, e.TryGetProperty("code", out var c) ? c.GetString() ?? "ERROR" : "ERROR", e.TryGetProperty("message", out var m) ? m.GetString() ?? "" : "رفض من سيارة آب",
+                e.TryGetProperty("candidates", out var cs) && cs.ValueKind == JsonValueKind.Array ? cs.EnumerateArray().Select(x => x.GetString() ?? "").Take(10).ToArray() : null);
         }
         catch { return new SyarahRuleException((int)res.StatusCode, "ERROR", "رفض من سيارة آب"); }
     }
@@ -93,8 +102,8 @@ public class HttpSyarahClient(HttpClient http) : ISyarahClient
     }
     public async Task<Statement> StatementAsync(string uid, string cid, DateOnly from, DateOnly to, string? branchId, CancellationToken ct) =>
         await ReadAsync<Statement>(await SendAsync(HttpMethod.Get, $"v1/companies/{cid}/statement?from={Q(from)}&to={Q(to)}{(branchId is null ? "" : "&branchId=" + Uri.EscapeDataString(branchId))}", uid, null, null, ct), ct);
-    public async Task<Consumption> ConsumptionAsync(string uid, string cid, DateOnly from, DateOnly to, string? branchId, CancellationToken ct) =>
-        await ReadAsync<Consumption>(await SendAsync(HttpMethod.Get, $"v1/companies/{cid}/consumption?from={Q(from)}&to={Q(to)}{(branchId is null ? "" : "&branchId=" + Uri.EscapeDataString(branchId))}", uid, null, null, ct), ct);
+    public async Task<Consumption> ConsumptionAsync(string uid, string cid, DateOnly from, DateOnly to, string? branchId, CancellationToken ct, string? plate = null) =>
+        await ReadAsync<Consumption>(await SendAsync(HttpMethod.Get, $"v1/companies/{cid}/consumption?from={Q(from)}&to={Q(to)}{(branchId is null ? "" : "&branchId=" + Uri.EscapeDataString(branchId))}{(plate is null ? "" : "&plate=" + Uri.EscapeDataString(plate))}", uid, null, null, ct), ct);
     public async Task<List<VehicleDto>> VehiclesAsync(string uid, string cid, CancellationToken ct) =>
         await ReadAsync<List<VehicleDto>>(await SendAsync(HttpMethod.Get, $"v1/companies/{cid}/vehicles", uid, null, null, ct), ct);
     public async Task<WriteResult> CreateVehicleAsync(string uid, string cid, NewVehicle v, string key, CancellationToken ct) =>
@@ -119,6 +128,13 @@ public class HttpSyarahClient(HttpClient http) : ISyarahClient
         await ReadAsync<RecipientList>(await SendAsync(HttpMethod.Get, $"v1/companies/{cid}/recipients", null, null, null, ct), ct);
     public async Task<List<Wallet>> WalletsAsync(string uid, string cid, CancellationToken ct) =>
         await ReadAsync<List<Wallet>>(await SendAsync(HttpMethod.Get, $"v1/companies/{cid}/wallets", uid, null, null, ct), ct);
+    public async Task<JsonElement> GetJsonAsync(string uid, string cid, string path, IEnumerable<KeyValuePair<string, string?>> query, CancellationToken ct)
+    {
+        var qs = string.Join("&", query.Where(x => !string.IsNullOrEmpty(x.Value)).Select(x => x.Key + "=" + Uri.EscapeDataString(x.Value!)));
+        return await ReadAsync<JsonElement>(await SendAsync(HttpMethod.Get, $"v1/companies/{cid}/{path}{(qs.Length > 0 ? "?" + qs : "")}", uid, null, null, ct), ct);
+    }
+    public async Task<WriteResult> WriteJsonAsync(string uid, string cid, HttpMethod method, string path, object? body, string key, CancellationToken ct) =>
+        await WriteAsync(await SendAsync(method, $"v1/companies/{cid}/{path}", uid, body, key, ct), ct);
     public async Task<bool> HealthAsync(CancellationToken ct)
     {
         try { return (await http.GetAsync("health", ct)).IsSuccessStatusCode; } catch { return false; }

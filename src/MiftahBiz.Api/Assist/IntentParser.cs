@@ -20,6 +20,9 @@ public record Intent
     public string? Channel { get; init; }          // email | whatsapp
     public string? Time { get; init; }             // HH:mm بتوقيت الرياض
     public int? DayOfWeek { get; init; }
+    public string? PortalKey { get; init; }        // خدمة من خدمات البوابة الأخرى (PortalCatalog)
+    public string? Plate { get; init; }            // لوحة مركبة لتقرير مركبة واحدة
+    public bool AskVehicle { get; init; }          // طلب تقرير مركبة بلا لوحة: نسأل عنها
     public bool Confident { get; init; }
     public string? Why { get; init; }               // سبب عدم الثقة
 }
@@ -33,7 +36,12 @@ public static partial class IntentParser
     public static Intent Parse(string text, IReadOnlyList<Branch> branches, DateOnly today)
     {
         var q = " " + Arabic.Fold(text) + " ";
-        string? service =
+        // خدمات البوابة الأخرى بعباراتها الخاصة أولًا («مجموعات الاستهلاك» ليست تقرير استهلاك، و«تقرير الكيلومتر» ليس تقرير الوقود)
+        string? portalKey = null;
+        if (!Has(q, "اضف|ضيف|اضافه") || Has(q, "سائق|سواق"))
+            foreach (var s in MiftahBiz.Api.Services.PortalCatalog.All)
+                if (s.Words is not null && Has(q, s.Words)) { portalKey = s.Key; break; }
+        string? service = portalKey is not null ? "portal" :
             Has(q, "وزع|توزيع|حول رصيد|حول من|انقل رصيد|نقل رصيد") ? "transfer" :
             Has(q, "كشف") ? "statement" :
             Has(q, "تقرير|استهلاك|صرفنا|كم صرف|كم عبينا|لترات|تعبيات|تعبئات") ?
@@ -50,11 +58,26 @@ public static partial class IntentParser
         for (var i = 0; i < Days.Length; i++) if (q.Contains(" " + Days[i] + " ") || q.Contains(" يوم " + Days[i].Replace("ال", "") + " ") || q.Contains("كل " + Days[i].Replace("ال", ""))) dow = i;
         var time = TimeOf(q);
 
+        // تقرير مركبة واحدة: «كم استهلاك السيارة ح ك ص 1755» أو «تقرير المركبة 1755»
+        string? plate = null; var askVehicle = false;
+        if (service is "report" or "schedule" || (service is "vehicles" && Has(q, "كم|استهلاك|صرف")))
+        {
+            plate = PlateOf(q);
+            var vehicleWords = Has(q, " سياره| السياره| مركبه| المركبه| لوحه| اللوحه| سيارتي| السيارات هذي");
+            if (plate is not null || vehicleWords && !Has(q, "السيارات|المركبات|سياراتنا|مركباتنا"))
+            {
+                if (service == "vehicles") service = "report";
+                askVehicle = plate is null;
+            }
+        }
+        if (service == "portal") plate = PlateOf(q); // بحث باللوحة داخل الخدمة (معاملات الوقود، الرحلات، المركبات…)
+        if (askVehicle && service == "report") service = "schedule"; // يفتح النموذج على «مركبة محددة» ويسأل عن اللوحة
+
         string? why = null;
         if (service is null) why = "لم تُعرف الخدمة";
-        else if (periodWords && from is null && service is not ("schedule" or "vehicles" or "wallets" or "transfer" or "help")) why = "عبارة فترة غير مفهومة";
+        else if (periodWords && from is null && service is not ("schedule" or "vehicles" or "wallets" or "transfer" or "help" or "portal")) why = "عبارة فترة غير مفهومة";
         else if (branchText is not null && branch is null) why = "فرع غير معروف";
-        return new Intent { Service = service, From = from, To = to, PeriodLabel = label, Branch = branch, BranchText = branchText, Frequency = freq, Channel = channel, Time = time, DayOfWeek = dow, Confident = why is null, Why = why };
+        return new Intent { Service = service, From = from, To = to, PeriodLabel = label, Branch = branch, BranchText = branchText, Frequency = freq, Channel = channel, Time = time, DayOfWeek = dow, Plate = plate, PortalKey = portalKey, AskVehicle = askVehicle, Confident = why is null, Why = why };
     }
 
     static bool Has(string q, string alternatives) => Regex.IsMatch(q, "(" + Arabic.FoldLetters(alternatives) + ")");
@@ -138,6 +161,15 @@ public static partial class IntentParser
         return m.Success ? (null, m.Groups[1].Value) : (null, null);
     }
 
+    /// <summary>لوحة في النص: حروف مفردة (1-3) ثم أرقام (1-4)، أو أرقام بعد كلمة سيارة/مركبة/لوحة. التواريخ والأوقات والمدد لا تُعد لوحة</summary>
+    public static string? PlateOf(string q)
+    {
+        var m = PlateLettersRe().Match(q);
+        if (m.Success) return m.Groups[1].Value.Trim() + " " + m.Groups[2].Value;
+        var n = PlateAfterWordRe().Match(q);
+        return n.Success ? n.Groups[1].Value : null;
+    }
+
     static string? TimeOf(string q)
     {
         var m = TimeRe().Match(q);
@@ -152,6 +184,8 @@ public static partial class IntentParser
         return $"{h:00}:{min:00}";
     }
 
+    [GeneratedRegex(@"(?<= )((?:[ء-ي] ){1,3})(\d{1,4})(?![\d/:-])")] private static partial Regex PlateLettersRe();
+    [GeneratedRegex(@"(?:سياره|مركبه|لوحه|لوحتها|رقم) (?:رقم |لوحتها |اللي لوحتها |لوحه |اللوحه )?(\d{1,4})(?![\d/:-])(?! ?(يوم|ايام|اسبوع|شهر|ساعه))")] private static partial Regex PlateAfterWordRe();
     [GeneratedRegex(@"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?")] private static partial Regex DateRe();
     [GeneratedRegex(@"اخر (\d{1,3}) ?(يوم|ايام)")] private static partial Regex LastNRe();
     [GeneratedRegex(@"شهر (\d{1,2})(?!\d)")] private static partial Regex MonthNumRe();

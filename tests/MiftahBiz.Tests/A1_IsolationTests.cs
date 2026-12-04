@@ -33,7 +33,7 @@ public class A1_IsolationTests(Platform P) : IClassFixture<Platform>
 
         // نموذج الجدولة لا يعرض إلا فرعه
         var form = await (await m.GetAsync("/api/schedules/form")).Json();
-        Assert.Equal(["B-12"], form.GetProperty("branches").EnumerateArray().Select(b => b.S("id")).ToArray());
+        Assert.Equal(["B-12", "vehicle"], form.GetProperty("branches").EnumerateArray().Select(b => b.S("id")).ToArray());
 
         // ملف المركبات يُضاف لفرعه تلقائيًا، ولا يستطيع اختيار فرع الرياض عند الرفع أو في التصحيح أو للدفعة
         var start = await m.Chat(action: "vehicles");

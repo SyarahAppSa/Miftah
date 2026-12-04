@@ -77,28 +77,43 @@ public class StatementService(MiftahDb db, ISyarahClient syarah, Requests reques
         var b = u.BranchFor(branch);
         var (f, t) = Validate(from, to, Riyadh.Today());
         var s = await syarah.StatementAsync(u.UserId, u.CompanyId, f, t, b, ct);
+        var checks = Reconcile(s);
+        var bn = u.Branches.ToDictionary(x => x.Id, x => x.Name);
+        string Kind(string k) => k switch { "topup" => "شحن رصيد", "fuel" => "تعبئة وقود", "refund" => "مرتجع", "transfer_in" => "توزيع وارد", "transfer_out" => "توزيع صادر", _ => k };
+        // ترتيب المركبات بالاستهلاك (لترات) من حركات التعبئة نفسها
+        var veh = s.Lines.Where(l => l.Kind == "fuel" && l.Vehicle is not null).GroupBy(l => l.Vehicle!)
+            .Select(g => new { Plate = g.Key, Branch = g.First().BranchId is { } b0 ? bn.GetValueOrDefault(b0, b0) : "", Count = g.Count(), Liters = g.Sum(x => x.Liters), Amount = g.Sum(x => x.Debit), Last = g.Max(x => x.At) })
+            .OrderByDescending(x => x.Liters).ThenBy(x => x.Plate).ToList();
+        var hotN = ExcelKit.HotCount(veh.Count);
+        var hot = veh.Take(hotN).Select(x => x.Plate).ToHashSet();
+        var title = $"كشف حساب — {u.ScopeLabel(b)}";
+        var meta = $"{u.S.CompanyName}  ·  الفترة {Riyadh.D(f)} إلى {Riyadh.D(t)}  ·  مرجع سيارة آب {s.StatementRef}  ·  أُنشئ {Riyadh.Fmt(s.GeneratedAt)}";
+
         using var wb = new XLWorkbook();
-        var ws = wb.Worksheets.Add("كشف الحساب");
-        ws.RightToLeft = true;
-        ws.Cell(1, 1).Value = u.S.CompanyName; ws.Cell(1, 1).Style.Font.Bold = true;
-        ws.Cell(2, 1).Value = $"كشف حساب {u.ScopeLabel(b)} من {Riyadh.D(f)} إلى {Riyadh.D(t)} — مرجع سيارة آب {s.StatementRef}";
-        ws.Cell(3, 1).Value = "الرصيد الافتتاحي"; ws.Cell(3, 2).Value = s.OpeningBalance;
-        ws.Cell(4, 1).Value = "إجمالي الدائن"; ws.Cell(4, 2).Value = s.TotalCredits;
-        ws.Cell(5, 1).Value = "إجمالي المدين"; ws.Cell(5, 2).Value = s.TotalDebits;
-        ws.Cell(6, 1).Value = "الرصيد الختامي"; ws.Cell(6, 2).Value = s.ClosingBalance;
-        string[] head = ["المرجع", "التاريخ", "البيان", "المركبة", "المحطة", "اللترات", "دائن", "مدين", "الرصيد"];
-        for (var i = 0; i < head.Length; i++) { ws.Cell(8, i + 1).Value = head[i]; ws.Cell(8, i + 1).Style.Font.Bold = true; }
-        var row = 9;
-        foreach (var l in s.Lines)
-        {
-            ws.Cell(row, 1).Value = l.Ref; ws.Cell(row, 2).Value = Riyadh.Fmt(l.At); ws.Cell(row, 3).Value = l.Description; ws.Cell(row, 4).Value = l.Vehicle ?? "";
-            ws.Cell(row, 5).Value = l.Station ?? ""; ws.Cell(row, 6).Value = l.Liters; ws.Cell(row, 7).Value = l.Credit; ws.Cell(row, 8).Value = l.Debit; ws.Cell(row, 9).Value = l.Balance;
-            row++;
-        }
-        ws.Range(3, 2, 6, 2).Style.NumberFormat.Format = "#,##0.00";
-        ws.Range(9, 6, Math.Max(9, row - 1), 9).Style.NumberFormat.Format = "#,##0.00";
-        ws.Columns().AdjustToContents();
-        using var ms = new MemoryStream(); wb.SaveAs(ms);
-        return (ms.ToArray(), $"statement-{Riyadh.D(f)}-{Riyadh.D(t)}.xlsx");
+        var ws = ExcelKit.Sheet(wb, "كشف الحساب");
+        ExcelKit.Col[] cols = [new("المرجع", 13), new("التاريخ والوقت", 17, ExcelKit.When), new("النوع", 12), new("البيان", 30), new("الفرع", 13), new("المركبة", 13),
+            new("المحطة", 28), new("اللترات", 10, ExcelKit.Money, true), new("دائن", 13, ExcelKit.Money, true), new("مدين", 13, ExcelKit.Money, true), new("الرصيد", 14, ExcelKit.Money)];
+        var row = ExcelKit.Header(ws, cols.Length, title, meta);
+        row = ExcelKit.Cards(ws, row, cols.Length, ("الرصيد الافتتاحي", s.OpeningBalance, ExcelKit.Money), ("إجمالي الدائن", s.TotalCredits, ExcelKit.Money),
+            ("إجمالي المدين", s.TotalDebits, ExcelKit.Money), ("الرصيد الختامي", s.ClosingBalance, ExcelKit.Money), ("عدد الحركات", s.Count, ExcelKit.Int));
+        if (hotN > 0) row = ExcelKit.Note(ws, row, cols.Length, $"باللون الأصفر: تعبئات أعلى {hotN} مركبات استهلاكًا في الفترة ({string.Join("، ", hot)}). الترتيب الكامل في ورقة «استهلاك المركبات».", ExcelKit.HotSoft) + 1;
+        var lines = s.Lines;
+        ExcelKit.Table(ws, row, cols, lines.Select(l => new object?[] { l.Ref, l.At, Kind(l.Kind), l.Description, l.BranchId is null ? "المحفظة الرئيسية" : bn.GetValueOrDefault(l.BranchId, l.BranchId), l.Vehicle,
+            l.Station, l.Kind == "fuel" ? l.Liters : null, l.Credit == 0 ? null : l.Credit, l.Debit == 0 ? null : l.Debit, l.Balance }).ToList(),
+            hot: i => lines[i].Kind == "fuel" && lines[i].Vehicle is not null && hot.Contains(lines[i].Vehicle!));
+        var foot = ws.LastRowUsed()!.RowNumber() + 2;
+        ExcelKit.Note(ws, foot, cols.Length, (checks.All(c => c.Ok) ? "✓ الأرقام متسقة (الافتتاحي + الدائن − المدين = الختامي، ومجموع الأسطر = الإجماليات). " : "✗ عدم اتساق في الأرقام — راجع الدعم. ")
+            + "المصدر: نظام سيارة آب، عبر مفتاح.");
+
+        var wv = ExcelKit.Sheet(wb, "استهلاك المركبات");
+        ExcelKit.Col[] vc = [new("الترتيب", 8, ExcelKit.Int), new("المركبة", 14), new("الفرع", 14), new("عدد التعبئات", 11, ExcelKit.Int, true), new("اللترات", 12, ExcelKit.Money, true),
+            new("المبلغ (ريال)", 14, ExcelKit.Money, true), new("متوسط التعبئة (لتر)", 14, ExcelKit.Money), new("نسبة من اللترات", 12, ExcelKit.Pct), new("آخر تعبئة", 17, ExcelKit.When)];
+        var vr = ExcelKit.Header(wv, vc.Length, $"استهلاك المركبات — {u.ScopeLabel(b)}", meta);
+        var totalL = veh.Sum(x => x.Liters);
+        if (hotN > 0) vr = ExcelKit.Note(wv, vr, vc.Length, $"باللون الأصفر: أعلى {hotN} مركبات استهلاكًا (باللترات).", ExcelKit.HotSoft) + 1;
+        ExcelKit.Table(wv, vr, vc, veh.Select((x, i) => new object?[] { i + 1, x.Plate, x.Branch, x.Count, x.Liters, x.Amount, x.Count == 0 ? 0 : Math.Round(x.Liters / x.Count, 2), totalL == 0 ? 0 : x.Liters / totalL, x.Last }).ToList(),
+            hot: i => i < hotN);
+        ws.SetTabActive();
+        return (ExcelKit.Save(wb), $"statement-{Riyadh.D(f)}-{Riyadh.D(t)}.xlsx");
     }
 }

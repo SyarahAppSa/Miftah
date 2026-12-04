@@ -24,7 +24,7 @@ const suffix = String(Date.now()).slice(-4);
   await page.click('#mft-btn');
   const frame = await (await page.waitForSelector('#mft-panel iframe')).contentFrame();
   await frame.waitForSelector('.quick button');
-  await frame.click('.quick button[data-act=vehicles]');
+  await frame.click('.quick button[data-go-act=vehicles]');
   await frame.waitForSelector('.seg button[data-m=p]');
   await frame.click('.seg button[data-m=p]');
   await frame.setInputFiles('form.pho input[type=file]', img);

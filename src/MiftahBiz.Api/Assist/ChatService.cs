@@ -11,9 +11,9 @@ public record ChatInput(string? Text, string? Action);
 /// نقطة دخول المحادثة: الأزرار السريعة تنفذ مباشرة بلا نموذج، والنص يمر على قواعد اللهجة أولًا، والنموذج فقط عند الحاجة.
 /// النموذج يُرجع طلبًا منظمًا، والخادم يتحقق من الفترة والفرع والصلاحية قبل أي تنفيذ.
 /// </summary>
-public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementService statements, ReportService reports, ImportService imports, TransferService transfers)
+public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementService statements, ReportService reports, ImportService imports, TransferService transfers, PortalService portal)
 {
-    static readonly string[] Chips = ["استخرج كشف حساب", "جدول تقرير", "أضف مركبات"];
+    static readonly string[] Chips = ["استخرج كشف حساب", "جدول تقرير", "أضف مركبات", "السائقين", "معاملات الوقود"];
 
     public async Task<object> HandleAsync(UserCtx u, ChatInput input, CancellationToken ct)
     {
@@ -31,6 +31,8 @@ public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementS
             source = "button"; resolvedBy = "button";
             intent = input.Action switch
             {
+                var x when x.StartsWith("portal:") => new Intent { Service = "portal", PortalKey = x[7..], Confident = true },
+                "vehicle_report" => new Intent { Service = "schedule", AskVehicle = true, Confident = true },
                 "statement" => new Intent { Service = "statement", Confident = true },
                 "report" => new Intent { Service = "schedule", Confident = true },
                 "report_now" => new Intent { Service = "report", Confident = true },
@@ -65,7 +67,7 @@ public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementS
                     await db.SaveChangesAsync(ct);
                     var msg = o.Clarify ?? (intent.Why == "فرع غير معروف" ? $"ما لقيت فرع «{intent.BranchText}» ضمن فروعك. اختر من القائمة أو اكتب اسم المدينة." :
                         intent.Service is not null ? "ما فهمت الفترة المطلوبة. جرّب مثلًا: «الشهر الماضي» أو «من بداية الشهر لين أمس» أو «من 1/11 إلى 15/11»." :
-                        "ما فهمت طلبك تمامًا. أقدر أساعدك في كشف الحساب، وتقارير الاستهلاك، وإضافة المركبات.");
+                        "ما فهمت طلبك تمامًا. أقدر أساعدك في كشف الحساب، وتقارير الاستهلاك، وإضافة المركبات، وخدمات البوابة الأخرى من قائمة «الخدمات».");
                     return Text(msg, Chips, r);
                 }
             }
@@ -74,7 +76,7 @@ public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementS
         var kind = intent.Service switch
         {
             "statement" => "statement", "report" => "report_now", "schedule" => "report_schedule", "vehicles" => "vehicles_import",
-            "wallets" => "wallets", "transfer" => "transfer", _ => "chat"
+            "wallets" => "wallets", "transfer" => "transfer", "portal" => "portal_view", _ => "chat"
         };
         if (r is null) r = await requests.NewAsync(u, kind, source, text, resolvedBy, ct);
         else { r.Kind = kind; r.ResolvedBy = resolvedBy; await db.SaveChangesAsync(ct); }
@@ -85,7 +87,7 @@ public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementS
                 case "statement":
                     return await statements.RunAsync(u, r, intent.From, intent.To, intent.Branch, intent.PeriodLabel ?? (intent.From is null ? "الشهر الماضي" : null), ct);
                 case "report":
-                    return await reports.NowAsync(u, r, intent.From, intent.To, intent.Branch, intent.PeriodLabel ?? (intent.From is null ? "من بداية الشهر حتى اليوم" : null), ct);
+                    return await reports.NowAsync(u, r, intent.From, intent.To, intent.Branch, intent.PeriodLabel ?? (intent.From is null ? "من بداية الشهر حتى اليوم" : null), ct, intent.Plate);
                 case "schedule":
                 {
                     var form = await reports.FormAsync(u, intent, ct);
@@ -100,6 +102,8 @@ public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementS
                 }
                 case "wallets":
                     return await transfers.WalletsAsync(u, r, ct);
+                case "portal":
+                    return await portal.ViewAsync(u, r, intent.PortalKey!, intent.From, intent.To, intent.Branch, intent.Plate, ct);
                 case "transfer":
                 {
                     var w = await transfers.WalletsAsync(u, r, ct);
@@ -108,7 +112,7 @@ public class ChatService(MiftahDb db, Requests requests, AiRouter ai, StatementS
                 }
                 default:
                     requests.MarkUseful(r, r.CreatedAt); requests.Complete(r, null, null); await db.SaveChangesAsync(ct);
-                    return Text($"هلا {u.S.UserName.Split(' ')[0]}، أنا مفتاح. أقدر أطلع لك كشف الحساب، وأجهز تقارير الاستهلاك فورية أو مجدولة، وأضيف مركباتك من ملف Excel. اختر خدمة أو اكتب طلبك.", Chips, r);
+                    return Text($"هلا {u.S.UserName.Split(' ')[0]}، أنا مفتاح. أقدر أطلع لك كشف الحساب، وتقارير الاستهلاك (للشركة أو فرع أو مركبة)، وأضيف مركباتك، وأي خدمة من خدمات البوابة: السائقين، حظر المحطات، الرحلات، الفواتير، تقرير الكيلومتر، معاملات الوقود، الدعم وغيرها. افتح «الخدمات» أو اكتب طلبك.", Chips, r);
             }
         }
         catch (AppError e)

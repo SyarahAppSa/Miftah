@@ -74,3 +74,25 @@ tr.fixrow td{background:#faf8ff}
 
 .mrow .photo-note{background:#eef8f1;border:1px solid #bfe3cb;border-radius:10px;padding:8px 10px;font-size:14px;margin:0 0 8px}
 .mrow [data-f].read{border-color:#2e9e5b;background:#f3fbf6}
+
+/* قائمة الخدمات (مثل القائمة الجانبية في بوابة الشركات) */
+.svcmenu{display:grid;gap:6px;margin-top:8px}
+.svcmenu .mg{border:1px solid var(--line);border-radius:14px;background:#fff}
+.svcmenu summary,.svcmenu .mg.one{display:flex;align-items:center;gap:10px;padding:10px 12px;font-weight:700;cursor:pointer;list-style:none}
+.svcmenu summary::-webkit-details-marker{display:none}
+.svcmenu summary::after{content:'⌄';margin-inline-start:auto;color:var(--muted)}
+.svcmenu details[open] summary::after{content:'⌃'}
+.svcmenu svg{width:22px;height:22px;stroke:var(--ink-2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.svcmenu .mis{display:grid;gap:2px;padding:0 12px 10px 12px;border-inline-start:3px solid var(--brand-soft);margin-inline-start:22px}
+.svcmenu .mi{justify-content:flex-start;min-height:38px;border:0;background:none;font-weight:500;color:var(--ink);padding:4px 10px;border-radius:10px;text-align:start}
+.svcmenu .mi:hover{background:var(--brand-soft);color:var(--brand-ink)}
+.svcmenu .mg.one .mi{font-weight:700;padding:0;min-height:0;flex:1}
+.svcmenu .mi.off{color:var(--muted);opacity:.6;cursor:not-allowed}
+.crumb{color:var(--muted);font-size:12px;margin-top:4px}
+table.ptab td,table.ptab th{white-space:nowrap}
+tr.hot td{background:#fff3b0}
+.hotnote{background:#fff6bf;color:var(--ink);border-radius:10px;padding:6px 10px}
+.vcard{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.vcard span{background:var(--bg);border-radius:999px;padding:2px 10px;font-size:13px}
+.plate-chip{background:#fff;border:2px solid var(--ink);border-radius:8px;padding:2px 10px;font-size:16px;letter-spacing:1px}
+button.lnk{border:0;background:none;color:var(--brand-ink);padding:0;min-height:0;text-decoration:underline;font:inherit}
+.chat .head #menu{width:auto;padding:0 14px;border-radius:999px;font:inherit;font-size:14px}

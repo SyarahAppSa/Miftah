@@ -58,11 +58,21 @@ public class A2_AccuracyTests(Platform P) : IClassFixture<Platform>
             Assert.Equal(200, res.Code());
             using var wb = new XLWorkbook(await res.Content.ReadAsStreamAsync());
             var ws = wb.Worksheet(1);
-            Assert.Equal(portal.D("openingBalance"), ws.Cell(3, 2).GetValue<decimal>());
-            Assert.Equal(portal.D("totalCredits"), ws.Cell(4, 2).GetValue<decimal>());
-            Assert.Equal(portal.D("totalDebits"), ws.Cell(5, 2).GetValue<decimal>());
-            Assert.Equal(portal.D("closingBalance"), ws.Cell(6, 2).GetValue<decimal>());
-            Assert.Equal(portal.GetProperty("count").GetInt32(), ws.RangeUsed()!.RowCount() - 8);
+            Assert.Contains("SyarahApp", ws.Cell(1, 1).GetString()); // هوية سيارة آب في رأس الملف
+            // البطاقات: الصف 6 (الافتتاحي، الدائن، المدين، الختامي، العدد)
+            Assert.Equal(portal.D("openingBalance"), ws.Cell(6, 1).GetValue<decimal>());
+            Assert.Equal(portal.D("totalCredits"), ws.Cell(6, 3).GetValue<decimal>());
+            Assert.Equal(portal.D("totalDebits"), ws.Cell(6, 5).GetValue<decimal>());
+            Assert.Equal(portal.D("closingBalance"), ws.Cell(6, 7).GetValue<decimal>());
+            Assert.Equal(portal.GetProperty("count").GetInt32(), ws.Cell(6, 9).GetValue<int>());
+            // جدول الحركات: من صف العناوين «المرجع» إلى صف «المجموع»
+            var head = ws.Column(1).CellsUsed().First(x => x.GetString() == "المرجع").Address.RowNumber;
+            var rows = 0; var credit = 0m; var debit = 0m;
+            for (var r = head + 1; ws.Cell(r, 1).GetString() is { Length: > 0 } v && v != "المجموع"; r++)
+            { rows++; credit += ws.Cell(r, 9).IsEmpty() ? 0 : ws.Cell(r, 9).GetValue<decimal>(); debit += ws.Cell(r, 10).IsEmpty() ? 0 : ws.Cell(r, 10).GetValue<decimal>(); }
+            Assert.Equal(portal.GetProperty("count").GetInt32(), rows);
+            Assert.Equal(portal.D("totalCredits"), credit);
+            Assert.Equal(portal.D("totalDebits"), debit);
         }
     }
 

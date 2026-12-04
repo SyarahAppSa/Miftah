@@ -57,6 +57,7 @@ builder.Services.AddScoped<StatementService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<TransferService>();
+builder.Services.AddScoped<PortalService>();
 builder.Services.AddScoped<ChatService>();
 builder.Services.AddScoped<AdminService>();
 if (cfg.GetValue("Workers:Enabled", true))
@@ -168,7 +169,8 @@ static object Me(UserCtx u) => new
 {
     user = new { id = u.UserId, name = u.S.UserName, role = u.S.Role }, company = new { id = u.CompanyId, name = u.S.CompanyName },
     assistantName = $"مفتاح | {u.S.CompanyName}", permissions = u.Perms, branches = u.Branches, branchScope = u.Scope,
-    pilot = u.Company.PilotEnabled, services = u.Company.Services.Split(',')
+    pilot = u.Company.PilotEnabled, services = u.Company.Services.Split(','),
+    menu = PortalCatalog.Menu(p => p is null || u.Can(p))
 };
 
 var api = app.MapGroup("/api");
@@ -197,12 +199,37 @@ api.MapGet("/statement.xlsx", async (HttpContext ctx, DateOnly from, DateOnly to
     await audit.WriteAsync(u.UserId, "customer", "statement.download", $"{from}..{to} {branch ?? "all"}", u.CompanyId, ct: ct);
     return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
 });
+api.MapGet("/portal/{key}.xlsx", async (HttpContext ctx, string key, DateOnly? from, DateOnly? to, string? branch, string? q, PortalService svc, CancellationToken ct) =>
+{
+    var (bytes, name) = await svc.ExcelAsync(await U(ctx), key, from, to, branch, q, ct);
+    return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+});
+api.MapPost("/portal/{key}", async (HttpContext ctx, string key, PortalQuery b, Requests rq, PortalService svc, CancellationToken ct) =>
+{
+    var u = await U(ctx);
+    if (!u.Company.PilotEnabled) throw new AppError(403, "pilot_off", "مفتاح غير مفعّل لشركتك.");
+    var r = await rq.NewAsync(u, "portal_view", "button", null, "button", ct);
+    return Results.Ok(await svc.ViewAsync(u, r, key, b.From, b.To, b.Branch, b.Q, ct));
+});
+api.MapPost("/portal-actions/preview", async (HttpContext ctx, PortalService.ActionInput b, PortalService svc, CancellationToken ct) =>
+{
+    var u = await U(ctx);
+    if (!u.Company.PilotEnabled) throw new AppError(403, "pilot_off", "مفتاح غير مفعّل لشركتك.");
+    return Results.Ok(await svc.PreviewAsync(u, b, ct));
+});
+api.MapGet("/report.xlsx", async (HttpContext ctx, DateOnly? from, DateOnly? to, string? branch, string? plate, ReportService svc, AuditLog audit, CancellationToken ct) =>
+{
+    var u = await U(ctx);
+    var (bytes, name) = await svc.ExcelAsync(u, from, to, branch, plate, ct);
+    await audit.WriteAsync(u.UserId, "customer", "report.download", $"{from}..{to} {plate ?? branch ?? "all"}", u.CompanyId, ct: ct);
+    return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+});
 api.MapPost("/reports/now", async (HttpContext ctx, PeriodBody b, Requests rq, ReportService svc, CancellationToken ct) =>
 {
     var u = await U(ctx);
     if (!u.Company.PilotEnabled) throw new AppError(403, "pilot_off", "مفتاح غير مفعّل لشركتك.");
     var r = await rq.NewAsync(u, "report_now", "button", null, "button", ct);
-    return Results.Ok(await svc.NowAsync(u, r, b.From, b.To, b.Branch, null, ct));
+    return Results.Ok(await svc.NowAsync(u, r, b.From, b.To, b.Branch == "vehicle" ? null : b.Branch, null, ct, b.Plate));
 });
 api.MapPost("/reports/{id:guid}/send", async (HttpContext ctx, Guid id, SendBody b, Requests rq, ReportService svc, CancellationToken ct) =>
 {
@@ -277,7 +304,7 @@ api.MapPost("/transfers/preview", async (HttpContext ctx, TransferBody b, Reques
     return Results.Ok(await svc.PreviewAsync(u, r, new NewTransfer(b.From, b.To, b.Amount), ct));
 });
 
-api.MapPost("/requests/{id:guid}/confirm", async (HttpContext ctx, Guid id, Requests rq, ReportService reports, TransferService transfers, CancellationToken ct) =>
+api.MapPost("/requests/{id:guid}/confirm", async (HttpContext ctx, Guid id, Requests rq, ReportService reports, TransferService transfers, PortalService portal, CancellationToken ct) =>
 {
     var u = await U(ctx);
     var r = await rq.GetOwnAsync(u, id, ct);
@@ -285,6 +312,7 @@ api.MapPost("/requests/{id:guid}/confirm", async (HttpContext ctx, Guid id, Requ
     {
         "report_schedule" => Results.Ok(await reports.ConfirmAsync(u, r, ct)),
         "transfer" => Results.Ok(await transfers.ConfirmAsync(u, r, ct)),
+        "portal_action" => Results.Ok(await portal.ConfirmAsync(u, r, ct)),
         _ => throw new AppError(400, "bad_request", "هذا الطلب لا يحتاج اعتمادًا.")
     };
 });
@@ -382,7 +410,8 @@ public partial class Program;
 public record ManualBody(Guid? RequestId, List<Dictionary<string, string?>>? Vehicles);
 public record BranchBody(string? BranchId);
 public record ExchangeBody(string? Code);
-public record PeriodBody(DateOnly? From, DateOnly? To, string? Branch);
+public record PortalQuery(DateOnly? From, DateOnly? To, string? Branch, string? Q);
+public record PeriodBody(DateOnly? From, DateOnly? To, string? Branch, string? Plate = null);
 public record SendBody(int[]? RecipientIds, string? Channel);
 public record SchedulePreviewBody(Guid? RequestId, ScheduleInput Input);
 public record ScheduleUpdateBody(string Action, ScheduleInput? Input);

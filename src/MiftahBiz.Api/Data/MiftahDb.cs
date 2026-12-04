@@ -193,6 +193,7 @@ public class ReportSchedule
     public int DayOfMonth { get; set; } = 1;
     public string TimeOfDay { get; set; } = "08:00";    // بتوقيت الرياض
     public string Channel { get; set; } = "email";      // email | whatsapp
+    public string? VehiclePlate { get; set; }            // تقرير مركبة واحدة (اللوحة كما في سيارة آب)
     public string RecipientsJson { get; set; } = "[]";  // [{id,name,address,channel}]
     public string? BranchId { get; set; }
     public string Status { get; set; } = "active";      // active | paused | stopped
