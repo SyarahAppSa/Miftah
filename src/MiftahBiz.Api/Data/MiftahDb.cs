@@ -158,6 +158,8 @@ public class ImportRow
     public Guid BatchId { get; set; }
     public int RowNo { get; set; }
     public string RawJson { get; set; } = "[]";
+    /// <summary>حقول المركبة بأسماء نموذج سيارة آب (code، plateNumber، vin…) — بلا بيانات السائق</summary>
+    public string DataJson { get; set; } = "{}";
     public string PlateDisplay { get; set; } = "";
     public string Plate { get; set; } = "";
     public string? BranchId { get; set; }

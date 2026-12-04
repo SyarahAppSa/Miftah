@@ -12,11 +12,11 @@ public class A4_RecoveryTests(Platform P) : IClassFixture<Platform>
 {
     async Task<long> SbxCount(string table, string where) => (long)(await P.SbxScalar($"SELECT COUNT(*) FROM \"{table}\" WHERE {where}"))!;
 
-    async Task<(HttpClient c, string bid)> Confirmed(params (string, string, string, string)[] rows)
+    async Task<(HttpClient c, string bid)> Confirmed(params Veh[] rows)
     {
         var c = await P.Employee("U-1001");
         var start = await c.Chat(action: "vehicles");
-        var imp = await c.Upload(start.P("request.id").GetString()!, Xlsx.Vehicles(rows));
+        var imp = await c.Upload(start.P("request.id").GetString()!, Xlsx.Vehicles(rows), branchId: "B-11");
         var bid = imp.P("batch.id").GetString()!;
         await (await c.Post($"/api/imports/{bid}/confirm")).Json();
         return (c, bid);
@@ -26,7 +26,7 @@ public class A4_RecoveryTests(Platform P) : IClassFixture<Platform>
     public async Task Vehicle_saved_once_when_SyarahApp_reply_is_lost_after_commit()
     {
         await P.Fault("POST /v1/companies/C-1001/vehicles", "after_commit", 1);
-        var (c, bid) = await Confirmed(("ر د د 4401", "الرياض", "95", "500"), ("ر د د 4402", "الرياض", "95", "500"));
+        var (c, bid) = await Confirmed(new Veh("ر د د 4401", "95"), new Veh("ر د د 4402", "95"));
 
         await P.RunWorkers(); // الصف الأول نُفّذ في سيارة آب وضاع الرد
         var mid = await (await c.GetAsync($"/api/imports/{bid}")).Json();
@@ -46,7 +46,8 @@ public class A4_RecoveryTests(Platform P) : IClassFixture<Platform>
     public async Task Outage_before_execution_is_retried_until_saved_and_duplicate_confirms_are_rejected()
     {
         await P.Fault("POST /v1/companies/C-1001/vehicles", "before", 3);
-        var (c, bid) = await Confirmed(("ق ط ع 4501", "جدة", "91", "400"));
+        var vin4501 = Xlsx.NewVin();
+        var (c, bid) = await Confirmed(new Veh("ق ط ع 4501", Vin: vin4501));
         // نقرة ثانية على «اعتمد» (متتالية ومتزامنة) لا تضيف شيئًا
         Assert.Equal(409, (await c.Post($"/api/imports/{bid}/confirm")).Code());
         var both = await Task.WhenAll(c.Post($"/api/imports/{bid}/confirm"), c.Post($"/api/imports/{bid}/confirm"));
@@ -59,7 +60,7 @@ public class A4_RecoveryTests(Platform P) : IClassFixture<Platform>
 
         // رفع نفس الملف مرة ثانية: الصف «موجود مسبقًا» في سيارة آب ولا يُرسل
         var start = await c.Chat(action: "vehicles");
-        var again = await c.Upload(start.P("request.id").GetString()!, Xlsx.Vehicles(("ق ط ع 4501", "جدة", "91", "400")));
+        var again = await c.Upload(start.P("request.id").GetString()!, Xlsx.Vehicles(new Veh("ق ط ع 4501", Vin: vin4501)), branchId: "B-11");
         Assert.Equal("exists", again.GetProperty("rows")[0].S("status"));
     }
 
@@ -67,7 +68,7 @@ public class A4_RecoveryTests(Platform P) : IClassFixture<Platform>
     public async Task Long_outage_marks_rows_failed_and_retryable_then_customer_retry_saves_once()
     {
         await P.Fault("POST /v1/companies/C-1001/vehicles", "before", 50);
-        var (c, bid) = await Confirmed(("ف ش ل 4601", "الدمام", "diesel", "900"));
+        var (c, bid) = await Confirmed(new Veh("ق ص ل 4601", "ديزل"));
         for (var i = 0; i < 6; i++) { await P.RunWorkers(); await P.SkipBackoff(); }
         var failed = await (await c.GetAsync($"/api/imports/{bid}")).Json();
         Assert.Equal("failed", failed.GetProperty("rows")[0].S("status"));
@@ -79,24 +80,24 @@ public class A4_RecoveryTests(Platform P) : IClassFixture<Platform>
         await P.RunWorkers();
         var done = await (await c.GetAsync($"/api/imports/{bid}")).Json();
         Assert.Equal("saved", done.GetProperty("rows")[0].S("status"));
-        Assert.Equal(1L, await SbxCount("Vehicles", "\"Plate\" = 'فشل4601'"));
+        Assert.Equal(1L, await SbxCount("Vehicles", "\"Plate\" = 'قصل4601'"));
     }
 
     [Fact]
     public async Task Emergency_stop_pauses_in_flight_rows_and_resume_continues_where_it_stopped()
     {
         var admin = await P.Staff("ADM-1");
-        var (c, bid) = await Confirmed(("و ق ف 4701", "الرياض", "91", "300"));
+        var (c, bid) = await Confirmed(new Veh("و ق ع 4701"));
         await (await admin.Post("/api/admin/controls", new { key = "vehicles", value = "off", reason = "اختبار الطوارئ" })).Json();
         await P.RunWorkers();
         Assert.Equal("queued", (await (await c.GetAsync($"/api/imports/{bid}")).Json()).GetProperty("rows")[0].S("status"));
-        Assert.Equal(0L, await SbxCount("Vehicles", "\"Plate\" = 'وقف4701'"));
+        Assert.Equal(0L, await SbxCount("Vehicles", "\"Plate\" = 'وقع4701'"));
         Assert.Equal(503, (await c.Post("/api/chat", new { action = "vehicles" })).Code()); // رسالة واضحة للعميل
 
         await (await admin.Post("/api/admin/controls", new { key = "vehicles", value = "on", reason = "انتهى الاختبار" })).Json();
         await P.RunWorkers();
         Assert.Equal("saved", (await (await c.GetAsync($"/api/imports/{bid}")).Json()).GetProperty("rows")[0].S("status"));
-        Assert.Equal(1L, await SbxCount("Vehicles", "\"Plate\" = 'وقف4701'"));
+        Assert.Equal(1L, await SbxCount("Vehicles", "\"Plate\" = 'وقع4701'"));
         var audit = await (await admin.GetAsync("/api/admin/audit")).Json();
         Assert.Contains(audit.EnumerateArray(), a => a.S("action") == "control.feature.vehicles" && a.S("reason") == "اختبار الطوارئ");
     }

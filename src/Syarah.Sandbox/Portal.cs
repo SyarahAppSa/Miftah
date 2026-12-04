@@ -108,8 +108,8 @@ go();
 """;
 
     public static string VehiclesPage(List<Vehicle> list, Dictionary<string, string> branches) => $"""
-<div class="card"><h2>المركبات ({list.Count})</h2><div class="tablewrap"><table id="vehicles"><thead><tr><th>اللوحة</th><th>الفرع</th><th>الوقود</th><th>الحد</th><th>المصدر</th><th>أضيفت</th></tr></thead><tbody>
-{string.Concat(list.Select(v => $"<tr data-plate='{H(v.Plate)}'><td>{H(v.PlateDisplay)}</td><td>{H(branches.GetValueOrDefault(v.BranchId))}</td><td>{H(v.FuelType)}</td><td>{N(v.LimitAmount)} ريال / {H(v.LimitPeriod)}</td><td>{(v.Source == "miftah" ? "<span class='pill brand'>مفتاح</span>" : "البوابة")}</td><td>{v.CreatedAt.ToOffset(Riyadh.Offset):yyyy-MM-dd}</td></tr>"))}
+<div class="card"><h2>المركبات ({list.Count})</h2><div class="tablewrap"><table id="vehicles"><thead><tr><th>اللوحة</th><th>الرمز</th><th>النوع</th><th>الفرع</th><th>الوقود</th><th>رقم الهيكل</th><th>المصدر</th><th>أضيفت</th></tr></thead><tbody>
+{string.Concat(list.Select(v => $"<tr data-plate='{H(v.Plate)}'><td>{H(v.PlateDisplay)}</td><td>{H(v.Code)}</td><td>{H(v.VehicleType)}</td><td>{H(branches.GetValueOrDefault(v.BranchId))}</td><td>{H(v.FuelType)}</td><td dir='ltr'>{H(v.Vin)}</td><td>{(v.Source == "miftah" ? "<span class='pill brand'>مفتاح</span>" : "البوابة")}</td><td>{v.CreatedAt.ToOffset(Riyadh.Offset):yyyy-MM-dd}</td></tr>"))}
 </tbody></table></div></div>
 """;
 }

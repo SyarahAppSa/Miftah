@@ -35,16 +35,16 @@ public class A1_IsolationTests(Platform P) : IClassFixture<Platform>
         var form = await (await m.GetAsync("/api/schedules/form")).Json();
         Assert.Equal(["B-12"], form.GetProperty("branches").EnumerateArray().Select(b => b.S("id")).ToArray());
 
-        // ملف مركبات فيه صف لفرع الرياض: يُعلَّم «يحتاج تصحيح» ولا يُرسل
+        // ملف المركبات يُضاف لفرعه تلقائيًا، ولا يستطيع اختيار فرع الرياض عند الرفع أو في التصحيح أو للدفعة
         var start = await m.Chat(action: "vehicles");
-        var imp = await m.Upload(start.P("request.id").GetString()!, Xlsx.Vehicles(("ط ي ب 1101", "جدة", "91", "500"), ("ط ي ب 1102", "الرياض", "91", "500")));
+        Assert.Equal(["B-12"], start.P("start.branches").EnumerateArray().Select(b => b.S("id")).ToArray());
+        var file = Xlsx.Vehicles(new Veh("ط ي ب 1101"), new Veh("ط ي ب 1102"));
+        await m.Upload(start.P("request.id").GetString()!, file, branchId: "B-11", expect: 403);
+        var imp = await m.Upload(start.P("request.id").GetString()!, file);
         var rows = imp.GetProperty("rows").EnumerateArray().ToList();
-        Assert.Equal("valid", rows[0].S("status"));
-        Assert.Equal("invalid", rows[1].S("status"));
-        Assert.Contains("صلاحيتك", rows[1].S("issues"));
-        // ولا يمكن «تصحيحه» إلى فرع خارج النطاق
-        var fixedRow = await (await m.PatchAsJsonAsync($"/api/imports/{imp.P("batch.id")}/rows/{rows[1].S("id")}", new { branchId = "B-11" })).Json();
-        Assert.Equal("invalid", fixedRow.GetProperty("rows").EnumerateArray().Single(r => r.S("id") == rows[1].S("id")).S("status"));
+        Assert.All(rows, r => { Assert.Equal("valid", r.S("status")); Assert.Equal("B-12", r.S("branchId")); });
+        Assert.Equal(403, (await m.PatchAsJsonAsync($"/api/imports/{imp.P("batch.id")}/rows/{rows[1].S("id")}", new { branch = "B-11" })).Code());
+        Assert.Equal(403, (await m.PutAsJsonAsync($"/api/imports/{imp.P("batch.id")}/branch", new { branchId = "B-11" })).Code());
 
         // دفاع ثانٍ: سيارة آب ترفض مباشرة نفس الطلب باسم المستخدم حتى لو تجاوز أحد مفتاح
         var direct = P.Sandbox.CreateClient();
@@ -66,7 +66,7 @@ public class A1_IsolationTests(Platform P) : IClassFixture<Platform>
 
         var start = await a.Chat(action: "vehicles");
         var reqId = start.P("request.id").GetString()!;
-        var imp = await a.Upload(reqId, Xlsx.Vehicles(("ع ز ل 2201", "الرياض", "95", "700")));
+        var imp = await a.Upload(reqId, Xlsx.Vehicles(new Veh("ع ك ل 2201", "95")), branchId: "B-11");
         var batchId = imp.P("batch.id").GetString();
 
         var sched = await a.Chat(action: "report");

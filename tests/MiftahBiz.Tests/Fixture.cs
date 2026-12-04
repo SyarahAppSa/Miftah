@@ -113,6 +113,14 @@ public sealed class Platform : IAsyncLifetime
         for (var i = 0; i < args.Length; i++) cmd.Parameters.AddWithValue("p" + i, args[i]);
         return await cmd.ExecuteScalarAsync();
     }
+    /// <summary>صف واحد من قاعدة سيارة آب كنصوص (null إن لم يوجد)</summary>
+    public async Task<string?[]?> SbxRow(string sql)
+    {
+        await using var c = new NpgsqlConnection(SandboxCs); await c.OpenAsync();
+        await using var rd = await new NpgsqlCommand(sql, c).ExecuteReaderAsync();
+        if (!await rd.ReadAsync()) return null;
+        return Enumerable.Range(0, rd.FieldCount).Select(i => rd.IsDBNull(i) ? null : Convert.ToString(rd.GetValue(i), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    }
     public async Task SbxExec(string sql, params object[] args) => await SbxScalar(sql, args);
 
     public IConfiguration Config => Miftah.Services.GetRequiredService<IConfiguration>();
@@ -128,12 +136,13 @@ public static class Http
     }
     public static Task<HttpResponseMessage> Post(this HttpClient c, string url, object? body = null) => c.PostAsJsonAsync(url, body ?? new { });
     public static async Task<JsonElement> Chat(this HttpClient c, string? text = null, string? action = null) => await (await c.Post("/api/chat", new { text, action })).Json();
-    public static async Task<JsonElement> Upload(this HttpClient c, string requestId, byte[] xlsx, string name = "vehicles.xlsx")
+    public static async Task<JsonElement> Upload(this HttpClient c, string requestId, byte[] xlsx, string? branchId = null, string name = "vehicles.xlsx", int expect = 200)
     {
         using var content = new MultipartFormDataContent();
         content.Add(new ByteArrayContent(xlsx), "file", name);
         content.Add(new StringContent(requestId), "requestId");
-        return await (await c.PostAsync("/api/imports", content)).Json();
+        if (branchId is not null) content.Add(new StringContent(branchId), "branchId");
+        return await (await c.PostAsync("/api/imports", content)).Json(expect);
     }
     public static string S(this JsonElement e, string p) => e.GetProperty(p).ToString();
     public static decimal D(this JsonElement e, string p) => e.GetProperty(p).GetDecimal();
@@ -141,17 +150,40 @@ public static class Http
     public static int Code(this HttpResponseMessage r) => (int)r.StatusCode;
 }
 
+public record Veh(string Plate, string Fuel = "91", string? Code = null, string? Vin = null, string Type = "خصوصي",
+    string Days = "الأحد, الإثنين, الثلاثاء, الأربعاء, الخميس", string Consumption = "مجموعة", string? Manufacturer = null, string? Model = null, string? DriverName = null, string? InternalNo = null);
+
 public static class Xlsx
 {
-    /// <summary>ملف مركبات كما يرفعه العميل (عناوين أعمدة بأسماء غير موحدة عمدًا)</summary>
-    public static byte[] Vehicles(params (string plate, string branch, string fuel, string limit)[] rows)
+    static int seq;
+    /// <summary>رقم هيكل فريد بصيغة صحيحة (17 حرفًا بلا I/O/Q)</summary>
+    public static string NewVin() => ("MFT" + Guid.NewGuid().ToString("N").ToUpperInvariant())[..17];
+
+    /// <summary>
+    /// ملف مركبات كما يعبّيه العميل: نموذج سيارة آب الرسمي نفسه (Assets/vehicles-import-template.xlsx) مع الصف النموذجي SAMPLE،
+    /// والمركبات من الصف 3. اللوحة تُكتب «أ ب د 1234» وتُوزّع على خانات الرقم والحروف.
+    /// </summary>
+    public static byte[] Vehicles(params Veh[] rows)
     {
-        using var wb = new ClosedXML.Excel.XLWorkbook();
-        var ws = wb.AddWorksheet("مركبات");
-        ws.Cell(1, 1).Value = "رقم اللوحة"; ws.Cell(1, 2).Value = "الفرع"; ws.Cell(1, 3).Value = "نوع الوقود"; ws.Cell(1, 4).Value = "الحد الشهري";
+        using var wb = new ClosedXML.Excel.XLWorkbook(MiftahBiz.Api.Services.VehicleTemplate.TemplatePath);
+        var ws = wb.Worksheet("Vehicles");
+        var col = MiftahBiz.Api.Services.VehicleTemplate.Columns.Select((c, i) => (c.Key, i + 1)).ToDictionary(x => x.Key, x => x.Item2);
         for (var i = 0; i < rows.Length; i++)
         {
-            ws.Cell(i + 2, 1).Value = rows[i].plate; ws.Cell(i + 2, 2).Value = rows[i].branch; ws.Cell(i + 2, 3).Value = rows[i].fuel; ws.Cell(i + 2, 4).Value = rows[i].limit;
+            var r = rows[i]; var row = i + 3;
+            var parts = r.Plate.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var letters = parts.Where(p => !p.All(char.IsDigit)).Concat(Enumerable.Repeat("-", 3)).Take(3).ToArray();
+            void Set(string k, string? v) { if (v is not null) ws.Cell(row, col[k]).Value = v; }
+            Set("code", r.Code ?? $"T-{Interlocked.Increment(ref seq):0000}");
+            Set("plateNumber", parts.FirstOrDefault(p => p.All(char.IsDigit)) ?? "");
+            Set("l1", letters[0]); Set("l2", letters[1]); Set("l3", letters[2]);
+            Set("vehicleType", r.Type); Set("fuel", r.Fuel); Set("workDays", r.Days); Set("consumption", r.Consumption);
+            Set("vin", r.Vin ?? NewVin()); Set("manufacturer", r.Manufacturer); Set("model", r.Model); Set("internalNo", r.InternalNo);
+            if (r.DriverName is not null)
+            {
+                Set("driverName", r.DriverName); Set("driverLicense", "1234567890"); Set("driverUser", "driver_" + i); Set("driverEmail", $"d{i}@example.com");
+                Set("driverPassword", "Secret#Pass123"); Set("driverCc", "+966"); Set("driverPhone", "512345678");
+            }
         }
         using var ms = new MemoryStream(); wb.SaveAs(ms); return ms.ToArray();
     }

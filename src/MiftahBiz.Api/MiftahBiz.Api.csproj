@@ -18,4 +18,7 @@
     <PackageReference Include="OpenAI" Version="2.15.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

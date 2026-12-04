@@ -18,8 +18,11 @@ public record StatementLine(string Ref, DateTimeOffset At, string Kind, string? 
 public record Statement(string StatementRef, string CompanyId, DateOnly From, DateOnly To, string[] Scope, string Currency, decimal OpeningBalance, decimal TotalCredits, decimal TotalDebits, decimal ClosingBalance, int Count, decimal Liters, List<StatementLine> Lines, DateTimeOffset GeneratedAt);
 public record TopItem(string? BranchId, string? VehicleId, string? Name, string? Plate, decimal Amount, decimal Liters, int Count);
 public record Consumption(string CompanyId, DateOnly From, DateOnly To, string[] Scope, decimal TotalAmount, decimal TotalLiters, int FillCount, TopItem? TopBranch, TopItem? TopVehicle, List<TopItem> ByBranch, DateTimeOffset GeneratedAt);
-public record VehicleDto(string Id, string BranchId, string Plate, string PlateDisplay, string FuelType, string LimitPeriod, decimal LimitAmount, string Status);
-public record NewVehicle(string Plate, string BranchId, string FuelType, string LimitPeriod, decimal LimitAmount, string? Make);
+public record VehicleDto(string Id, string BranchId, string Plate, string PlateDisplay, string FuelType, string Status, string? Code = null, string? Vin = null, string? InternalNo = null, string? VehicleType = null);
+/// <summary>إضافة مركبة — نفس حقول نموذج استيراد المركبات في سيارة آب (بلا بيانات السائق)</summary>
+public record NewVehicle(string BranchId, string Code, string? NameAr, string? NameEn, string PlateNumber, string[] PlateLetters, string PlateDisplay,
+    string VehicleType, string FuelType, int[] WorkDays, string ConsumptionMethod, int? ManufacturerId, string? Manufacturer, int? ModelId, string? Model,
+    string? Color, string Vin, string? InternalNo, int? Year, decimal? TankCapacity, decimal? ConsumptionRate, long? Odometer, bool QrEnabled);
 public record Recipient(int Id, string Name, string Channel, string Address, bool Verified, string? UserId);
 public record RecipientList(Channels Channels, List<Recipient> Recipients);
 public record Channels(bool Email, bool Whatsapp);

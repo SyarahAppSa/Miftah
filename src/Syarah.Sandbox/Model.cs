@@ -28,7 +28,6 @@ public class SandboxDb(DbContextOptions<SandboxDb> o) : DbContext(o)
         b.Entity<Txn>().Property(x => x.Amount).HasPrecision(14, 2);
         b.Entity<Txn>().Property(x => x.Liters).HasPrecision(10, 2);
         b.Entity<Vehicle>().HasIndex(x => new { x.CompanyId, x.Plate }).IsUnique();
-        b.Entity<Vehicle>().Property(x => x.LimitAmount).HasPrecision(10, 2);
         b.Entity<LaunchCode>().HasKey(x => x.Code);
         b.Entity<Operation>().HasKey(x => x.Key);
     }
@@ -61,8 +60,15 @@ public class Vehicle
 {
     public string Id { get; set; } = ""; public string CompanyId { get; set; } = ""; public string BranchId { get; set; } = "";
     public string Plate { get; set; } = ""; public string PlateDisplay { get; set; } = ""; public string FuelType { get; set; } = "gasoline91";
-    public string LimitPeriod { get; set; } = "monthly"; public decimal LimitAmount { get; set; } public string Status { get; set; } = "active";
+    public string Status { get; set; } = "active";
     public string? Make { get; set; } public DateTimeOffset CreatedAt { get; set; } public string? CreatedBy { get; set; } public string? Source { get; set; }
+    // حقول نموذج استيراد المركبات في سيارة آب
+    public string Code { get; set; } = ""; public string? NameAr { get; set; } public string? NameEn { get; set; }
+    public string PlateNumber { get; set; } = ""; public string PlateLetters { get; set; } = "";
+    public string VehicleType { get; set; } = "خصوصي"; public string WorkDays { get; set; } = "1,2,3,4,5"; public string ConsumptionMethod { get; set; } = "group";
+    public int? ManufacturerId { get; set; } public int? ModelId { get; set; } public string? Color { get; set; }
+    public string Vin { get; set; } = ""; public string? InternalNo { get; set; } public int? Year { get; set; }
+    public decimal? TankCapacity { get; set; } public decimal? ConsumptionRate { get; set; } public long? Odometer { get; set; } public bool QrEnabled { get; set; }
 }
 public class Recipient { public int Id { get; set; } public string CompanyId { get; set; } = ""; public string Name { get; set; } = ""; public string Channel { get; set; } = "email"; public string Address { get; set; } = ""; public bool Verified { get; set; } public string? UserId { get; set; } }
 public class LaunchCode { public string Code { get; set; } = ""; public string UserId { get; set; } = ""; public DateTimeOffset ExpiresAt { get; set; } public bool Used { get; set; } }
@@ -94,6 +100,7 @@ public static class Plates
         {
             if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
             else if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
+            else if (ch == 'ـ') continue;
             else if (char.IsLetterOrDigit(ch)) sb.Append(char.ToUpperInvariant(ch));
         }
         return sb.ToString();
@@ -144,7 +151,7 @@ public static class Seed
         R("C-1003", "ريم الحربي", "email", "reem@ofoq.test", true, "U-3001");
 
         // المركبات
-        string[] letters = ["أ ب ج", "ر س ص", "ط ع ق", "ك ل م", "ن هـ و", "ي د ب"];
+        string[] letters = ["أ ب ج", "ر س ص", "ط ع ق", "ك ل م", "ن ه و", "ي د ب"];
         var vehicles = new List<Vehicle>();
         int vno = 0;
         foreach (var (co, br, n) in new[] { ("C-1001", "B-11", 9), ("C-1001", "B-12", 7), ("C-1001", "B-13", 5), ("C-1002", "B-21", 6), ("C-1002", "B-22", 4), ("C-1003", "B-31", 5) })
@@ -152,7 +159,10 @@ public static class Seed
             {
                 var disp = $"{letters[rnd.Next(letters.Length)]} {rnd.Next(1000, 9999)}";
                 var fuel = Prices[rnd.Next(3)].fuel;
-                var v = new Vehicle { Id = $"V-{++vno + 5000}", CompanyId = co, BranchId = br, PlateDisplay = disp, Plate = Plates.Normalize(disp), FuelType = fuel, LimitPeriod = "monthly", LimitAmount = 1500, Make = new[] { "تويوتا هايلكس", "إيسوزو", "هيونداي اكسنت", "نيسان باترول" }[rnd.Next(4)], CreatedAt = DateTimeOffset.UtcNow.AddMonths(-6) };
+                var parts = disp.Split(' ');
+                var v = new Vehicle { Id = $"V-{++vno + 5000}", CompanyId = co, BranchId = br, PlateDisplay = disp, Plate = Plates.Normalize(disp), FuelType = fuel, Make = new[] { "تويوتا هايلكس", "إيسوزو", "هيونداي اكسنت", "نيسان باترول" }[rnd.Next(4)], CreatedAt = DateTimeOffset.UtcNow.AddMonths(-6),
+                    Code = $"{br}-V{i + 1:00}", PlateNumber = parts[^1], PlateLetters = string.Join(",", parts[..^1]), VehicleType = new[] { "خصوصي", "نقل", "شاحنة", "فان" }[rnd.Next(4)],
+                    Vin = $"SBX{co[2..]}{br[2..]}{vno:0000}".PadRight(17, '7')[..17] };
                 if (vehicles.Any(x => x.CompanyId == co && x.Plate == v.Plate)) { i--; vno--; continue; }
                 vehicles.Add(v);
             }

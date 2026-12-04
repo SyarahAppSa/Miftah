@@ -63,3 +63,11 @@ ol.tl li.bad::before{background:var(--warn)}
 fieldset.mrow{border:1px solid #e2dcf3;border-radius:14px;padding:8px 12px 12px;margin:0 0 10px}
 fieldset.mrow legend{display:flex;align-items:center;gap:8px;padding:0 6px;font-weight:600}
 fieldset.mrow .rm{border:0;background:#f3eefc;border-radius:50%;width:28px;height:28px;min-height:28px;padding:0;cursor:pointer}
+
+.plate{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px}
+.days{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 8px}
+.days .chk{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:14px}
+details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--brand,#5b3fd6);font-size:14px}
+ol.steps{margin:4px 0 10px;padding-inline-start:20px;line-height:1.9}ol.steps .btn{display:inline-block}
+.note{background:#fff7e6;border:1px solid #f3dca8;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}
+tr.fixrow td{background:#faf8ff}

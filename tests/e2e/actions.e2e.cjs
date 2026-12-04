@@ -17,26 +17,27 @@ const suffix = String(Date.now()).slice(-3);
   const frame = await (await page.waitForSelector('#mft-panel iframe')).contentFrame();
   await frame.waitForSelector('.quick button');
 
-  // ---- المركبات (لوحات فريدة لكل تشغيل) ----
-  const XLSX = require('fs').readFileSync(path.join(__dirname, 'fixtures/vehicles-sample.xlsx'));
+  // ---- المركبات: يحمّل نموذج سيارة آب من مفتاح ← يعبّيه ← يرفعه ← يصحح صفًا من المحادثة ----
   await frame.click('.quick button[data-act=vehicles]');
   await frame.waitForSelector('form.up input[type=file]');
-  await frame.setInputFiles('form.up input[type=file]', { name: 'مركبات-الفروع.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: XLSX });
+  const [dl] = await Promise.all([page.waitForEvent('download'), frame.click('form.up a[download]')]);
+  const tmp = require('os').tmpdir(), tpl = path.join(tmp, `tpl-${suffix}.xlsx`), filled = path.join(tmp, `filled-${suffix}.xlsx`);
+  await dl.saveAs(tpl);
+  require('child_process').execFileSync('python3', ['-I', path.join(__dirname, 'fill-template.py'), tpl, filled, suffix]);
+  await page.screenshot({ path: `${OUT}/04b-vehicles-start.png` });
+  if (await frame.locator('form.up select[name=branchId]').count()) await frame.selectOption('form.up select[name=branchId]', 'B-11');
+  await frame.setInputFiles('form.up input[type=file]', filled);
   await frame.click('form.up button.primary');
   await frame.waitForSelector('table.rows');
   const card = () => frame.locator('.msg.bot').last();
-  // صفوف موجودة من تشغيل سابق: نعطيها لوحات جديدة
-  for (const st of ['st-exists', 'st-invalid']) {
-    const n = await frame.locator(`table.rows td.${st}`).count();
-    for (let i = 0; i < n; i++) {
-      const row = frame.locator(`table.rows td.${st}`).first().locator('xpath=..');
-      const plate = row.locator('input[data-f=plate]');
-      if (await plate.count() === 0) break;
-      await plate.fill(`ه ج ر ${7100 + Number(suffix) % 800 + i + 10}`);
-      await row.locator('button.fx').click();
-      await frame.waitForTimeout(700);
-    }
-  }
+  const invalidBefore = await frame.locator('table.rows td.st-invalid').count();
+  // تصحيح رقم الهيكل للصف الخاطئ داخل المحادثة
+  const bad = frame.locator('table.rows td.st-invalid').first().locator('xpath=..');
+  await bad.locator('button.fx').click();
+  await frame.fill('tr.fixrow [data-f=vin]', ('E2EFXD' + suffix + '00000000000').slice(0, 17));
+  await page.screenshot({ path: `${OUT}/05a-vehicles-fix.png` });
+  await frame.click('tr.fixrow button.primary');
+  await frame.waitForFunction(() => !document.querySelector('tr.fixrow') && document.querySelectorAll('table.rows td.st-invalid').length === 0, null, { timeout: 15000 });
   await page.screenshot({ path: `${OUT}/05-vehicles-preview.png` });
   const before = await frame.textContent('[data-testid=state]:last-of-type').catch(() => '');
   await frame.locator('button.go').last().click();
@@ -64,6 +65,6 @@ const suffix = String(Date.now()).slice(-3);
   const visible = await page.locator('tr[data-plate] .pill.brand').count();
   await page.screenshot({ path: `${OUT}/09-portal-vehicles.png`, fullPage: false });
   await browser.close();
-  console.log(JSON.stringify({ vehicles: { stateBeforeConfirm: before.trim(), finalState: vState, savedRows, syarahVehicleIds: ids, portalRowsFromMiftah: visible }, schedule: { nextRun: nextRun.trim(), state: sState }, pageErrors: errors }, null, 2));
+  console.log(JSON.stringify({ vehicles: { template: dl.suggestedFilename(), invalidBeforeFix: invalidBefore, stateBeforeConfirm: before.trim(), finalState: vState, savedRows, syarahVehicleIds: ids, portalRowsFromMiftah: visible }, schedule: { nextRun: nextRun.trim(), state: sState }, pageErrors: errors }, null, 2));
   if (errors.length || savedRows < 1 || !/SC-/.test(sState)) process.exit(1);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -222,7 +222,8 @@ api.MapGet("/schedules", async (HttpContext ctx, ReportService svc, Cancellation
 api.MapPatch("/schedules/{id:guid}", async (HttpContext ctx, Guid id, ScheduleUpdateBody b, ReportService svc, CancellationToken ct) =>
     Results.Ok(await svc.UpdateAsync(await U(ctx), id, b.Action, b.Input, ct)));
 
-api.MapGet("/imports/template.xlsx", () => Results.File(ImportService.Template(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "miftah-vehicles-template.xlsx"));
+api.MapGet("/imports/template.xlsx", () => Results.File(ImportService.Template(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "vehicles-import-template.xlsx"));
+api.MapGet("/imports/makers", () => Results.Ok(ImportService.Makers()));
 api.MapPost("/imports", async (HttpContext ctx, Requests rq, ImportService svc, CancellationToken ct) =>
 {
     var u = await U(ctx);
@@ -232,7 +233,7 @@ api.MapPost("/imports", async (HttpContext ctx, Requests rq, ImportService svc, 
     Request r;
     if (Guid.TryParse(form["requestId"], out var rid) && (r = await rq.GetOwnAsync(u, rid, ct)).Kind == "vehicles_import" && r.Status == "preview" && r.ParamsJson is null) { }
     else r = await rq.NewAsync(u, "vehicles_import", "button", null, "button", ct);
-    return Results.Ok(await svc.UploadAsync(u, r, file, ct));
+    return Results.Ok(await svc.UploadAsync(u, r, file, form["branchId"].ToString() is { Length: > 0 } br ? br : null, ct));
 }).DisableAntiforgery();
 api.MapPost("/imports/manual", async (HttpContext ctx, ManualBody b, Requests rq, ImportService svc, CancellationToken ct) =>
 {
@@ -244,9 +245,9 @@ api.MapPost("/imports/manual", async (HttpContext ctx, ManualBody b, Requests rq
     return Results.Ok(await svc.ManualAsync(u, r, b.Vehicles ?? [], ct));
 });
 api.MapGet("/imports/{id:guid}", async (HttpContext ctx, Guid id, ImportService svc, CancellationToken ct) => Results.Ok(await svc.ViewAsync(await U(ctx), id, ct)));
-api.MapPut("/imports/{id:guid}/mapping", async (HttpContext ctx, Guid id, MappingBody b, ImportService svc, CancellationToken ct) =>
-    Results.Ok(await svc.SetMappingAsync(await U(ctx), id, b.Mapping ?? [], b.Defaults, ct)));
-api.MapPatch("/imports/{id:guid}/rows/{rowId:long}", async (HttpContext ctx, Guid id, long rowId, RowFix b, ImportService svc, CancellationToken ct) =>
+api.MapPut("/imports/{id:guid}/branch", async (HttpContext ctx, Guid id, BranchBody b, ImportService svc, CancellationToken ct) =>
+    Results.Ok(await svc.SetBranchAsync(await U(ctx), id, b.BranchId, ct)));
+api.MapPatch("/imports/{id:guid}/rows/{rowId:long}", async (HttpContext ctx, Guid id, long rowId, Dictionary<string, string?> b, ImportService svc, CancellationToken ct) =>
     Results.Ok(await svc.FixRowAsync(await U(ctx), id, rowId, b, ct)));
 api.MapPost("/imports/{id:guid}/confirm", async (HttpContext ctx, Guid id, ImportService svc, CancellationToken ct) => Results.Ok(await svc.ConfirmAsync(await U(ctx), id, ct)));
 api.MapPost("/imports/{id:guid}/retry", async (HttpContext ctx, Guid id, ImportService svc, CancellationToken ct) =>
@@ -366,13 +367,13 @@ if (testEnv)
 app.Run();
 
 public partial class Program;
-public record ManualBody(Guid? RequestId, List<ManualVehicle>? Vehicles);
+public record ManualBody(Guid? RequestId, List<Dictionary<string, string?>>? Vehicles);
+public record BranchBody(string? BranchId);
 public record ExchangeBody(string? Code);
 public record PeriodBody(DateOnly? From, DateOnly? To, string? Branch);
 public record SendBody(int[]? RecipientIds, string? Channel);
 public record SchedulePreviewBody(Guid? RequestId, ScheduleInput Input);
 public record ScheduleUpdateBody(string Action, ScheduleInput? Input);
-public record MappingBody(Dictionary<string, int>? Mapping, ImportDefaults? Defaults);
 public record TransferBody(Guid? RequestId, string From, string To, decimal Amount);
 public record StaffLogin(string? Id, string? Key);
 public record ReasonBody(string Reason);

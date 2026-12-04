@@ -26,7 +26,14 @@ using (var scope = app.Services.CreateScope())
         var exists = await db.Database.SqlQueryRaw<int>($"SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = '{schema}'").SingleAsync();
         if (exists == 0) await Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Storage.IRelationalDatabaseCreator>(db.Database).CreateTablesAsync();
     }
-    else await db.Database.EnsureCreatedAsync();
+    else
+    {
+        // قاعدة المحاكي بيانات اختبار فقط: إن كانت بمخطط أقدم (بلا حقول نموذج المركبات) تُعاد من الصفر
+        if (await db.Database.CanConnectAsync() && await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'Vehicles'").SingleAsync() > 0
+            && await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE table_name = 'Vehicles' AND column_name = 'Vin'").SingleAsync() == 0)
+            await db.Database.EnsureDeletedAsync();
+        await db.Database.EnsureCreatedAsync();
+    }
     await Seed.RunAsync(db);
 }
 
@@ -111,7 +118,7 @@ v1.MapGet("/companies/{cid}/vehicles", async (string cid, string? branchId, Http
     if (err is not null) return err;
     var q = db.Vehicles.Where(v => v.CompanyId == cid);
     if (scope is not null) q = q.Where(v => scope.Contains(v.BranchId));
-    return Results.Ok(await q.OrderBy(v => v.BranchId).ThenBy(v => v.Id).Select(v => new { v.Id, v.BranchId, v.Plate, v.PlateDisplay, v.FuelType, v.LimitPeriod, v.LimitAmount, v.Status, v.CreatedAt }).ToListAsync());
+    return Results.Ok(await q.OrderBy(v => v.BranchId).ThenBy(v => v.Id).Select(v => new { v.Id, v.BranchId, v.Plate, v.PlateDisplay, v.FuelType, v.Status, v.Code, v.Vin, v.InternalNo, v.VehicleType, v.CreatedAt }).ToListAsync());
 });
 v1.MapPost("/companies/{cid}/vehicles", async (string cid, CreateVehicle body, HttpRequest req, SandboxDb db) =>
 {
@@ -119,14 +126,30 @@ v1.MapPost("/companies/{cid}/vehicles", async (string cid, CreateVehicle body, H
     if (err is not null) return err;
     return await Idem.RunAsync(db, req, cid, "create_vehicle", body, async () =>
     {
-        var plate = Plates.Normalize(body.Plate);
-        if (plate.Length < 4 || plate.Length > 8 || !plate.Any(char.IsDigit) || !plate.Any(char.IsLetter)) return (422, new { code = "INVALID_PLATE", message = "رقم اللوحة غير صالح" });
-        if (!new[] { "gasoline91", "gasoline95", "diesel" }.Contains(body.FuelType)) return (422, new { code = "INVALID_FUEL", message = "نوع الوقود غير معروف" });
-        if (!new[] { "daily", "weekly", "monthly" }.Contains(body.LimitPeriod) || body.LimitAmount <= 0 || body.LimitAmount > 20000) return (422, new { code = "INVALID_LIMIT", message = "حد الوقود غير صالح" });
+        // نفس قواعد «الدليل» في نموذج استيراد المركبات
+        var letters = body.PlateLetters ?? [];
+        if (string.IsNullOrWhiteSpace(body.Code)) return (422, new { code = "INVALID_CODE", message = "رمز المركبة مطلوب" });
+        if (!System.Text.RegularExpressions.Regex.IsMatch(body.PlateNumber ?? "", @"^\d{1,4}$") || letters.Length != 3 || letters.All(l => l == "-")) return (422, new { code = "INVALID_PLATE", message = "رقم اللوحة غير صالح" });
+        if (!new[] { "gasoline91", "gasoline95", "gasoline98", "diesel" }.Contains(body.FuelType)) return (422, new { code = "INVALID_FUEL", message = "نوع الوقود غير معروف" });
+        if (!new[] { "group", "trip", "custom_group" }.Contains(body.ConsumptionMethod)) return (422, new { code = "INVALID_CONSUMPTION", message = "طريقة الاستهلاك غير معروفة" });
+        if (body.WorkDays is not { Length: > 0 } || body.WorkDays.Any(d => d is < 1 or > 7)) return (422, new { code = "INVALID_DAYS", message = "أيام العمل غير صالحة" });
+        if (!System.Text.RegularExpressions.Regex.IsMatch(body.Vin ?? "", "^[A-HJ-NPR-Z0-9]{17}$")) return (422, new { code = "INVALID_VIN", message = "رقم الهيكل غير صالح" });
         if (!await db.Branches.AnyAsync(b => b.Id == body.BranchId && b.CompanyId == cid)) return (422, new { code = "INVALID_BRANCH", message = "الفرع غير موجود" });
+        var plate = Plates.Normalize(string.Concat(letters.Where(l => l != "-")) + body.PlateNumber);
         var dup = await db.Vehicles.FirstOrDefaultAsync(v => v.CompanyId == cid && v.Plate == plate);
-        if (dup is not null) return (409, new { code = "VEHICLE_EXISTS", message = "المركبة مسجلة مسبقًا", vehicleId = dup.Id });
-        var v = new Vehicle { Id = "V-" + (6000 + await db.Vehicles.CountAsync() + 1) + RandomNumberGenerator.GetInt32(10, 99), CompanyId = cid, BranchId = body.BranchId, Plate = plate, PlateDisplay = body.Plate.Trim(), FuelType = body.FuelType, LimitPeriod = body.LimitPeriod, LimitAmount = body.LimitAmount, Make = body.Make, CreatedAt = DateTimeOffset.UtcNow, CreatedBy = req.Headers["X-Acting-User"], Source = "miftah" };
+        if (dup is not null) return (409, new { code = "VEHICLE_EXISTS", message = "اللوحة مستخدمة لمركبة أخرى", vehicleId = dup.Id });
+        if (await db.Vehicles.AnyAsync(v => v.Vin == body.Vin)) return (409, new { code = "VIN_EXISTS", message = "رقم الهيكل مستخدم مسبقًا" });
+        if (await db.Vehicles.AnyAsync(v => v.CompanyId == cid && v.BranchId == body.BranchId && v.Code == body.Code)) return (409, new { code = "CODE_EXISTS", message = "رمز المركبة مستخدم في هذا الفرع" });
+        if (body.InternalNo is { Length: > 0 } && await db.Vehicles.AnyAsync(v => v.CompanyId == cid && v.InternalNo == body.InternalNo)) return (409, new { code = "INTERNAL_NO_EXISTS", message = "الرقم الداخلي مستخدم مسبقًا" });
+        var v = new Vehicle
+        {
+            Id = "V-" + (6000 + await db.Vehicles.CountAsync() + 1) + RandomNumberGenerator.GetInt32(10, 99), CompanyId = cid, BranchId = body.BranchId, Plate = plate, PlateDisplay = body.PlateDisplay.Trim(),
+            FuelType = body.FuelType, Make = string.Join(" ", new[] { body.Manufacturer, body.Model }.Where(x => !string.IsNullOrEmpty(x))) is { Length: > 0 } mk ? mk : null,
+            CreatedAt = DateTimeOffset.UtcNow, CreatedBy = req.Headers["X-Acting-User"], Source = "miftah",
+            Code = body.Code.Trim(), NameAr = body.NameAr, NameEn = body.NameEn, PlateNumber = body.PlateNumber!, PlateLetters = string.Join(",", letters), VehicleType = body.VehicleType,
+            WorkDays = string.Join(",", body.WorkDays), ConsumptionMethod = body.ConsumptionMethod, ManufacturerId = body.ManufacturerId, ModelId = body.ModelId, Color = body.Color,
+            Vin = body.Vin!, InternalNo = body.InternalNo, Year = body.Year, TankCapacity = body.TankCapacity, ConsumptionRate = body.ConsumptionRate, Odometer = body.Odometer, QrEnabled = body.QrEnabled
+        };
         db.Vehicles.Add(v);
         await db.SaveChangesAsync();
         return (201, new { vehicleId = v.Id, plate = v.Plate, branchId = v.BranchId, status = v.Status });
@@ -265,7 +288,9 @@ app.Run();
 public partial class Program;
 
 public record ExchangeBody(string Code);
-public record CreateVehicle(string Plate, string BranchId, string FuelType, string LimitPeriod, decimal LimitAmount, string? Make);
+public record CreateVehicle(string BranchId, string Code, string? NameAr, string? NameEn, string? PlateNumber, string[]? PlateLetters, string PlateDisplay,
+    string VehicleType, string FuelType, int[]? WorkDays, string ConsumptionMethod, int? ManufacturerId, string? Manufacturer, int? ModelId, string? Model,
+    string? Color, string? Vin, string? InternalNo, int? Year, decimal? TankCapacity, decimal? ConsumptionRate, long? Odometer, bool QrEnabled);
 public record TransferBody(string From, string To, decimal Amount);
 public record FaultBody(string Route, string Mode, int Count, bool Clear = false);
 public record LaunchBody(string UserId);

@@ -12,68 +12,102 @@ namespace MiftahBiz.Tests;
 public class A3_CompletionTests(Platform P) : IClassFixture<Platform>
 {
     [Fact]
-    public async Task Excel_vehicles_are_previewed_then_saved_in_SyarahApp_and_visible_in_the_portal()
+    public async Task Template_download_is_the_SyarahApp_vehicle_template_with_a_200_limit()
+    {
+        var c = await P.Employee("U-1001");
+        var res = await c.GetAsync("/api/imports/template.xlsx");
+        Assert.Equal(200, res.Code());
+        var bytes = await res.Content.ReadAsByteArrayAsync();
+        Assert.Equal(VehicleTemplate.TemplateBytes(), bytes);
+        using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(bytes));
+        Assert.Equal(VehicleTemplate.Columns.Select(x => x.Header), wb.Worksheet("Vehicles").Row(1).Cells(1, VehicleTemplate.Columns.Length).Select(x => x.GetString()));
+        Assert.Equal("SAMPLE", wb.Worksheet("Vehicles").Cell(2, 1).GetString());
+        Assert.Contains(wb.Worksheet("الدليل").CellsUsed(), x => x.GetString().Contains("الحد الأقصى 200 صف"));
+        Assert.DoesNotContain(wb.Worksheet("الدليل").CellsUsed(), x => x.GetString().Contains("1000 صف"));
+    }
+
+    [Fact]
+    public async Task Filled_SyarahApp_template_is_previewed_then_saved_in_SyarahApp_and_visible_in_the_portal()
     {
         var c = await P.Employee("U-1001");
         var start = await c.Chat("ابي اضيف سيارات من ملف اكسل");
         Assert.Equal("import_start", start.S("type"));
         Assert.Equal("preview", start.P("request.status").GetString());
 
+        var vinA = Xlsx.NewVin();
         var file = Xlsx.Vehicles(
-            ("ك م ل 3301", "الرياض", "95", "1200"),
-            ("ك م ل 3302", "فرع جدة", "ديزل", ""),          // الحد من القيمة الافتراضية
-            ("ك م ل 3301", "الرياض", "95", "1200"),         // مكرر في الملف
-            ("3303", "الدمام", "91", "800"),                // لوحة ناقصة الحروف
-            ("ك م ل 3304", "", "91", "600"));               // فرع ناقص ← من الافتراضي
-        var imp = await c.Upload(start.P("request.id").GetString()!, file);
+            new Veh("ك م ل 3301", "95", Code: "NK-01", Vin: vinA, Type: "نقل", Manufacturer: "165 - بي واي دي", Model: "1091 - تشين بلس", InternalNo: "INT-77"),
+            new Veh("ك م ل 3302", "ديزل", Code: "NK-02", Type: "شاحنة", Days: "الكل", Consumption: "رحلة", DriverName: "محمد أحمد"),  // بيانات سائق: تُتجاهل
+            new Veh("ك م ل 3301", "95", Code: "NK-03"),                                   // نفس اللوحة مرتين في الملف
+            new Veh("ك م ل 3303", "91", Code: "NK-04", Vin: "BADVIN", Days: "الأحد والخميس"), // رقم هيكل وأيام غير صالحة
+            new Veh("ك م ل 3304", "98", Code: "NK-05", Vin: vinA));                       // نفس رقم الهيكل
+        var imp = await c.Upload(start.P("request.id").GetString()!, file, branchId: "B-12");
         var bid = imp.P("batch.id").GetString();
         Assert.Equal("draft", imp.P("batch.status").GetString());
-        Assert.Equal(1, imp.P("counts.duplicate").GetInt32());
-
-        // قيم افتراضية مختارة قبل الحفظ، والمعاينة تعرضها
-        imp = await (await c.PutAsJsonAsync($"/api/imports/{bid}/mapping", new { mapping = new { }, defaults = new { fuelType = "gasoline91", limitPeriod = "monthly", limitAmount = 900, branchId = "B-13" } })).Json();
+        Assert.Equal(5, imp.GetProperty("total").GetInt32()); // الصف النموذجي SAMPLE لم يُحسب
         var rows = imp.GetProperty("rows").EnumerateArray().ToList();
-        Assert.Equal("invalid", rows[3].S("status"));
-        Assert.Equal(900m, rows[1].D("limit"));
-        Assert.Equal("B-13", rows[4].S("branchId"));
-        // لا شيء في سيارة آب قبل الاعتماد
+        Assert.Equal(["valid", "valid", "duplicate", "invalid", "duplicate"], rows.Select(r => r.S("status")).ToArray());
+        Assert.Equal(3, rows[0].GetProperty("rowNo").GetInt32());
+        Assert.Contains("رقم الهيكل", rows[3].S("issues")); Assert.Contains("أيام العمل", rows[3].S("issues"));
+        Assert.Contains("رقم الهيكل", rows[4].S("issues"));
+        Assert.True(rows[1].GetProperty("driverIgnored").GetBoolean());
+        Assert.Equal(1, imp.GetProperty("driverRows").GetInt32());
+        Assert.All(rows, r => Assert.Equal("B-12", r.S("branchId")));
+        // بيانات السائق (وكلمة المرور) لا تُخزّن في مفتاح
+        await using (var scope = P.Miftah.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MiftahBiz.Api.Data.MiftahDb>();
+            var stored = await db.ImportRows.Where(x => x.BatchId == Guid.Parse(bid!)).Select(x => x.DataJson + x.RawJson).ToListAsync();
+            Assert.DoesNotContain(stored, x => x.Contains("Secret#Pass123") || x.Contains("محمد أحمد") || x.Contains("example.com"));
+        }
         Assert.Equal(0L, await P.SbxScalar("SELECT COUNT(*) FROM \"Vehicles\" WHERE \"Plate\" LIKE '%330%'"));
 
-        // تصحيح الصف داخل المحادثة
-        imp = await (await c.PatchAsJsonAsync($"/api/imports/{bid}/rows/{rows[3].S("id")}", new { plate = "ك م ل 3303" })).Json();
-        Assert.Equal(4, imp.P("counts.valid").GetInt32());
+        // تغيير فرع الدفعة، ثم تصحيح الصف داخل المحادثة
+        imp = await (await c.PutAsJsonAsync($"/api/imports/{bid}/branch", new { branchId = "B-13" })).Json();
+        Assert.All(imp.GetProperty("rows").EnumerateArray(), r => Assert.Equal("B-13", r.S("branchId")));
+        var input = imp.GetProperty("rows")[3].GetProperty("input");
+        Assert.Equal("مجموعة", input.S("consumption") == "group" ? "مجموعة" : input.S("consumption"));
+        imp = await (await c.PatchAsJsonAsync($"/api/imports/{bid}/rows/{rows[3].S("id")}", new { vin = Xlsx.NewVin(), workDays = "1,5" })).Json();
+        Assert.Equal("valid", imp.GetProperty("rows")[3].S("status"));
+        Assert.Equal(3, imp.P("counts.valid").GetInt32());
 
         // اعتماد ← «قيد التنفيذ» وليس «محفوظ» قبل رد سيارة آب
         imp = await (await c.Post($"/api/imports/{bid}/confirm")).Json();
         Assert.Equal("queued", imp.P("request.status").GetString());
-        Assert.Equal(4, imp.P("counts.queued").GetInt32());
-
         await P.RunWorkers();
         imp = await (await c.GetAsync($"/api/imports/{bid}")).Json();
         Assert.Equal("completed", imp.P("request.status").GetString());
         var saved = imp.GetProperty("rows").EnumerateArray().Where(r => r.S("status") == "saved").ToList();
-        Assert.Equal(4, saved.Count);
+        Assert.Equal(3, saved.Count);
         Assert.All(saved, r => { Assert.StartsWith("V-", r.S("syarahVehicleId")); Assert.StartsWith("OP-", r.S("operationRef")); });
 
-        // ظاهرة في سيارة آب: الواجهة البرمجية كما يراها المستخدم + صفحة المركبات في البوابة
-        var api = P.Sandbox.CreateClient();
-        api.DefaultRequestHeaders.Add("X-Api-Key", "sandbox-test-key"); api.DefaultRequestHeaders.Add("X-Acting-User", "U-1001");
-        var list = await (await api.GetAsync("/v1/companies/C-1001/vehicles")).Json();
-        foreach (var r in saved)
-        {
-            var v = list.EnumerateArray().Single(x => x.S("id") == r.S("syarahVehicleId"));
-            Assert.Equal(r.S("plate"), v.S("plateDisplay"));
-        }
+        // في سيارة آب بحقول النموذج كما عبّاها العميل
+        var a = (await P.SbxRow("SELECT \"Code\",\"Vin\",\"VehicleType\",\"FuelType\",\"WorkDays\",\"ConsumptionMethod\",\"ManufacturerId\",\"ModelId\",\"InternalNo\",\"BranchId\",\"PlateNumber\",\"PlateLetters\" FROM \"Vehicles\" WHERE \"Code\"='NK-01'"))!;
+        Assert.Equal(["NK-01", vinA, "نقل", "gasoline95", "1,2,3,4,5", "group", "165", "1091", "INT-77", "B-13", "3301", "ك,م,ل"], a);
+        var b = (await P.SbxRow("SELECT \"WorkDays\",\"ConsumptionMethod\",\"FuelType\" FROM \"Vehicles\" WHERE \"Code\"='NK-02'"))!;
+        Assert.Equal(["1,2,3,4,5,6,7", "trip", "diesel"], b);
+        Assert.Equal("1,5", (await P.SbxRow("SELECT \"WorkDays\" FROM \"Vehicles\" WHERE \"Code\"='NK-04'"))![0]);
         var html = await (await P.Portal("U-1001")).GetStringAsync("/vehicles");
-        foreach (var p in new[] { "ك م ل 3301", "ك م ل 3302", "ك م ل 3303", "ك م ل 3304" }) Assert.Contains(p, html);
-        var diesel = list.EnumerateArray().Single(x => x.S("plateDisplay") == "ك م ل 3302");
-        Assert.Equal("diesel", diesel.S("fuelType")); Assert.Equal(900m, diesel.D("limitAmount")); Assert.Equal("B-12", diesel.S("branchId"));
+        foreach (var p in new[] { "ك م ل 3301", "ك م ل 3302", "ك م ل 3303", "NK-01", vinA }) Assert.Contains(p, html);
 
         // الأدمن: الطلب بنتيجته ورقم العملية
         var admin = await P.Staff("ADM-1");
         var detail = await (await admin.GetAsync($"/api/admin/requests/{imp.P("request.id")}")).Json();
         Assert.Equal("completed", detail.P("request.status").GetString());
-        Assert.Equal(4, detail.GetProperty("rows").EnumerateArray().Count(r => r.S("status") == "saved"));
+        Assert.Equal(3, detail.GetProperty("rows").EnumerateArray().Count(r => r.S("status") == "saved"));
+    }
+
+    [Fact]
+    public async Task A_file_that_is_not_the_SyarahApp_template_is_rejected_with_the_missing_columns()
+    {
+        var c = await P.Employee("U-1001");
+        var start = await c.Chat("ابي اضيف سيارات من ملف اكسل");
+        using var wb = new ClosedXML.Excel.XLWorkbook();
+        var ws = wb.AddWorksheet("مركبات"); ws.Cell(1, 1).Value = "رقم اللوحة"; ws.Cell(1, 2).Value = "الفرع"; ws.Cell(2, 1).Value = "أ ب ج 1234"; ws.Cell(2, 2).Value = "الرياض";
+        using var ms = new MemoryStream(); wb.SaveAs(ms);
+        var err = await c.Upload(start.P("request.id").GetString()!, ms.ToArray(), branchId: "B-11", expect: 422);
+        Assert.Equal("not_template", err.P("error.code").GetString());
+        Assert.Contains("رقم الهيكل", err.P("error.message").GetString());
     }
 
     [Fact]
@@ -83,41 +117,37 @@ public class A3_CompletionTests(Platform P) : IClassFixture<Platform>
         var start = await c.Chat("ابي اضيف سياره");
         Assert.Equal("import_start", start.S("type"));
         Assert.Equal(200, start.P("start.maxRows").GetInt32());
+        Assert.Contains("نقل", start.P("start.form.vehicleTypes").EnumerateArray().Select(x => x.GetString()));
         var rid = start.P("request.id").GetString();
+        var vin1 = Xlsx.NewVin();
 
+        object V(string num, string code, string vin, string branch, string fuel = "gasoline95", string days = "1,2,3,4,5") =>
+            new Dictionary<string, string> { ["branch"] = branch, ["code"] = code, ["plateNumber"] = num, ["l1"] = "ي", ["l2"] = "د", ["l3"] = "و", ["vehicleType"] = "خصوصي", ["fuel"] = fuel, ["workDays"] = days, ["consumption"] = "group", ["vin"] = vin };
         var imp = await (await c.PostAsJsonAsync("/api/imports/manual", new
         {
             requestId = rid,
-            vehicles = new object[]
-            {
-                new { plate = "ي د و 4401", branchId = "B-11", fuelType = "gasoline95", limitAmount = 1500, limitPeriod = "monthly", make = "تويوتا كامري" },
-                new { plate = "ي د و 4402", branchId = "B-12", fuelType = "diesel", limitAmount = 300, limitPeriod = "weekly" },
-                new { plate = "ي د و 4401", branchId = "B-11", fuelType = "gasoline95", limitAmount = 1500, limitPeriod = "monthly" }, // نفس المركبة مرتين
-            }
+            vehicles = new[] { V("4401", "MAN-1", vin1, "B-11"), V("4402", "MAN-2", Xlsx.NewVin(), "B-12", "diesel", "1,2,3,4,5,6,7"), V("4401", "MAN-3", Xlsx.NewVin(), "B-11") }
         })).Json();
         var bid = imp.P("batch.id").GetString();
+        Assert.True(imp.P("batch.manual").GetBoolean());
         Assert.Equal("preview", imp.P("request.status").GetString());
         Assert.Equal(2, imp.P("counts.valid").GetInt32());
         Assert.Equal(1, imp.P("counts.duplicate").GetInt32());
         Assert.Equal(0L, await P.SbxScalar("SELECT COUNT(*) FROM \"Vehicles\" WHERE \"Plate\" LIKE '%440%'"));
 
-        imp = await (await c.Post($"/api/imports/{bid}/confirm")).Json();
+        await (await c.Post($"/api/imports/{bid}/confirm")).Json();
         await P.RunWorkers();
         imp = await (await c.GetAsync($"/api/imports/{bid}")).Json();
         Assert.Equal("completed", imp.P("request.status").GetString());
         Assert.Equal(2, imp.GetProperty("rows").EnumerateArray().Count(r => r.S("status") == "saved"));
-
-        var api = P.Sandbox.CreateClient();
-        api.DefaultRequestHeaders.Add("X-Api-Key", "sandbox-test-key"); api.DefaultRequestHeaders.Add("X-Acting-User", "U-1001");
-        var list = await (await api.GetAsync("/v1/companies/C-1001/vehicles")).Json();
-        var w = list.EnumerateArray().Single(x => x.S("plateDisplay") == "ي د و 4402");
-        Assert.Equal("diesel", w.S("fuelType")); Assert.Equal(300m, w.D("limitAmount")); Assert.Equal("weekly", w.S("limitPeriod")); Assert.Equal("B-12", w.S("branchId"));
-        Assert.Contains("ي د و 4401", await (await P.Portal("U-1001")).GetStringAsync("/vehicles"));
+        var w = (await P.SbxRow("SELECT \"BranchId\",\"FuelType\",\"WorkDays\",\"Vin\" FROM \"Vehicles\" WHERE \"Code\"='MAN-1'"))!;
+        Assert.Equal(["B-11", "gasoline95", "1,2,3,4,5", vin1], w);
+        Assert.Contains("ي د و 4402", await (await P.Portal("U-1001")).GetStringAsync("/vehicles"));
 
         // مدير فرع جدة لا يضيف مركبة لفرع الرياض
         var m = await P.Employee("U-1003");
         var ms = await m.Chat("ابي اضيف سياره");
-        var bad = await (await m.PostAsJsonAsync("/api/imports/manual", new { requestId = ms.P("request.id").GetString(), vehicles = new[] { new { plate = "ي د و 4409", branchId = "B-11", fuelType = "diesel", limitAmount = 300, limitPeriod = "weekly" } } })).Json();
+        var bad = await (await m.PostAsJsonAsync("/api/imports/manual", new { requestId = ms.P("request.id").GetString(), vehicles = new[] { V("4409", "MAN-9", Xlsx.NewVin(), "B-11") } })).Json();
         Assert.Equal(1, bad.P("counts.invalid").GetInt32());
         Assert.Contains("صلاحيتك", bad.GetProperty("rows")[0].S("issues"));
     }
@@ -127,14 +157,10 @@ public class A3_CompletionTests(Platform P) : IClassFixture<Platform>
     {
         var c = await P.Employee("U-1001");
         var start = await c.Chat("ابي اضيف سيارات من ملف اكسل");
-        var file = Xlsx.Vehicles(Enumerable.Range(1, 201).Select(i => ($"ت ج ر {5000 + i}", "الرياض", "91", "500")).ToArray());
-        using var content = new MultipartFormDataContent();
-        content.Add(new ByteArrayContent(file), "file", "big.xlsx");
-        content.Add(new StringContent(start.P("request.id").GetString()!), "requestId");
-        var res = await c.PostAsync("/api/imports", content);
-        Assert.Equal(422, (int)res.StatusCode);
-        Assert.Contains("200", await res.Content.ReadAsStringAsync());
-        Assert.Equal(0L, await P.SbxScalar("SELECT COUNT(*) FROM \"Vehicles\" WHERE \"Plate\" LIKE '%تجر%'"));
+        var file = Xlsx.Vehicles(Enumerable.Range(1, 201).Select(i => new Veh($"ب ح ر {5000 + i}")).ToArray());
+        var err = await c.Upload(start.P("request.id").GetString()!, file, branchId: "B-11", expect: 422);
+        Assert.Contains("200", err.P("error.message").GetString());
+        Assert.Equal(0L, await P.SbxScalar("SELECT COUNT(*) FROM \"Vehicles\" WHERE \"Plate\" LIKE '%بحر%'"));
     }
 
     [Fact]

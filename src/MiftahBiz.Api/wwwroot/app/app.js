@@ -4,7 +4,7 @@ const BOT_MODE = new URLSearchParams(location.search).get('mode') === 'bot';
 
 const log = $('#log');
 let me = null;
-const FUEL = { gasoline91: 'بنزين 91', gasoline95: 'بنزين 95', diesel: 'ديزل' };
+const FUEL = { gasoline91: 'بنزين 91', gasoline95: 'بنزين 95', gasoline98: 'بنزين 98', diesel: 'ديزل' };
 const PERIOD = { daily: 'يومي', weekly: 'أسبوعي', monthly: 'شهري' };
 const ICON = {
   statement: '<svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M9 12h8M9 16h8M9 8h4"/></svg>',
@@ -266,76 +266,117 @@ function schedulePreview(c) {
 }
 
 // ---------------- المركبات ----------------
+// حقول مركبة بنموذج سيارة آب — للإضافة اليدوية ولتصحيح صف
+const DAYS_DEFAULT = '1,2,3,4,5';
+let makersP = null;
+const makers = () => (makersP ||= api('GET', '/api/imports/makers'));
+function vehicleFields(F, branches, v = {}) {
+  const sel = (k, list, cur, ph = 'اختر') => `<select data-f="${k}"><option value="">${ph}</option>${list.map(([val, lab]) => `<option value="${esc(val)}" ${String(val) === String(cur ?? '') ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
+  const L = F.labels; const pairs = a => a.map(x => [x, x]);
+  const fuelCur = v.fuel && !F.fuels[v.fuel] ? Object.keys(F.fuels).find(k => F.fuels[k].endsWith(v.fuel) || F.fuels[k] === v.fuel) : v.fuel;
+  const consCur = v.consumption && !F.consumption[v.consumption] ? Object.keys(F.consumption).find(k => F.consumption[k] === v.consumption) : v.consumption;
+  const days = new Set(String(v.workDays ?? DAYS_DEFAULT).split(',').map(x => x.trim()));
+  const letter = k => sel(k, pairs(F.letters), v[k] ?? '', '—');
+  return `
+    ${branches.length > 1 || v.branch ? `<div><label>الفرع</label>${sel('branch', branches.map(x => [x.id, x.name]), v.branch, 'اختر الفرع')}</div>` : ''}
+    <div class="row2"><div><label>${L.code}</label><input data-f="code" value="${esc(v.code ?? '')}" placeholder="مثل: V-001" autocomplete="off"></div>
+      <div><label>${L.vin}</label><input data-f="vin" dir="ltr" maxlength="17" value="${esc(v.vin ?? '')}" placeholder="17 حرفًا ورقمًا" autocomplete="off" style="text-transform:uppercase"></div></div>
+    <label>اللوحة <span class="muted">(الرقم ثم الحروف — اختر «-» للخانة الفارغة)</span></label>
+    <div class="plate"><input data-f="plateNumber" inputmode="numeric" maxlength="4" value="${esc(v.plateNumber ?? '')}" placeholder="1234" aria-label="${L.plateNumber}">
+      ${letter('l1')}${letter('l2')}${letter('l3')}</div>
+    <div class="row2"><div><label>${L.vehicleType}</label>${sel('vehicleType', pairs(F.vehicleTypes), v.vehicleType)}</div>
+      <div><label>${L.fuel}</label>${sel('fuel', Object.entries(F.fuels), fuelCur)}</div></div>
+    <div class="row2"><div><label>${L.consumption}</label>${sel('consumption', Object.entries(F.consumption), consCur)}</div><div></div></div>
+    <label>${L.workDays}</label>
+    <div class="days" data-f="workDays">${F.days.map((d, i) => `<label class="chk"><input type="checkbox" value="${i + 1}" ${days.has(String(i + 1)) || v.workDays === 'الكل' ? 'checked' : ''}>${esc(d)}</label>`).join('')}</div>
+    <details class="more"><summary>تفاصيل إضافية (اختياري)</summary>
+      <div class="row2"><div><label>${L.nameAr}</label><input data-f="nameAr" value="${esc(v.nameAr ?? '')}"></div><div><label>${L.nameEn}</label><input data-f="nameEn" dir="ltr" value="${esc(v.nameEn ?? '')}"></div></div>
+      <div class="row2"><div><label>${L.manufacturer}</label><select data-f="manufacturer" data-cur="${esc(v.manufacturer ?? '')}"><option value="">${v.manufacturer ? esc(v.manufacturer) : '—'}</option></select></div>
+        <div><label>${L.model}</label><select data-f="model" data-cur="${esc(v.model ?? '')}"><option value="">${v.model ? esc(v.model) : '—'}</option></select></div></div>
+      <div class="row2"><div><label>${L.color}</label><input data-f="color" value="${esc(v.color ?? '')}"></div><div><label>${L.internalNo}</label><input data-f="internalNo" value="${esc(v.internalNo ?? '')}"></div></div>
+      <div class="row2"><div><label>${L.year}</label><input data-f="year" inputmode="numeric" maxlength="4" value="${esc(v.year ?? '')}"></div><div><label>${L.tank} (لتر)</label><input data-f="tank" inputmode="decimal" value="${esc(v.tank ?? '')}"></div></div>
+      <div class="row2"><div><label>${L.rate}</label><input data-f="rate" inputmode="decimal" value="${esc(v.rate ?? '')}"></div><div><label>${L.odometer} (كم)</label><input data-f="odometer" inputmode="numeric" value="${esc(v.odometer ?? '')}"></div></div>
+      <div class="row2"><div><label>${L.qr}</label>${sel('qr', [['لا', 'لا'], ['نعم', 'نعم']], v.qr ?? 'لا', '—')}</div><div></div></div>
+    </details>`;
+}
+function wireVehicleFields(box) {
+  const man = box.querySelector('[data-f=manufacturer]'), mod = box.querySelector('[data-f=model]');
+  const fillModels = (M) => {
+    const id = (man.value.match(/^(\d+)/) || [])[1]; const cur = mod.dataset.cur;
+    mod.innerHTML = `<option value="">—</option>` + (M.models[id] || []).map(m => { const v = `${m.id} - ${m.name}`; return `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(m.name)}</option>`; }).join('');
+  };
+  box.querySelector('details.more')?.addEventListener('toggle', async e => {
+    if (!e.target.open || man.dataset.loaded) return;
+    const M = await makers(); man.dataset.loaded = '1'; const cur = man.dataset.cur;
+    man.innerHTML = `<option value="">—</option>` + M.manufacturers.map(m => { const v = `${m.id} - ${m.name}`; return `<option value="${esc(v)}" ${v === cur || m.name === cur ? 'selected' : ''}>${esc(m.name)}</option>`; }).join('');
+    fillModels(M); man.addEventListener('change', () => { mod.dataset.cur = ''; fillModels(M); });
+  });
+}
+function collectVehicle(box) {
+  const o = {};
+  box.querySelectorAll('[data-f]').forEach(x => {
+    if (x.dataset.f === 'workDays') o.workDays = [...x.querySelectorAll('input:checked')].map(i => i.value).join(',');
+    else if (x.dataset.f === 'manufacturer' || x.dataset.f === 'model') o[x.dataset.f] = x.value || x.dataset.cur || '';
+    else o[x.dataset.f] = x.value.trim();
+  });
+  return o;
+}
+
 function importStart(c) {
-  const st = c.start || c;
+  const st = c.start || c; const F = st.form; const branches = st.branches || [];
   const max = st.maxRows || 200, maxManual = st.maxManual || 20;
+  const branchPick = branches.length > 1 ? `<label>الفرع اللي تنضاف له المركبات</label><select name="branchId" required><option value="">اختر الفرع</option>${branches.map(x => `<option value="${esc(x.id)}" ${x.id === st.defaultBranch ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '';
   const d = bot(`${state(c.request)}<h3>إضافة مركبات</h3>
     <div class="seg" role="tablist"><button type="button" class="on" data-m="x" role="tab" aria-selected="true">من ملف Excel</button><button type="button" data-m="m" role="tab" aria-selected="false">يدويًا</button></div>
-    <form class="up"><p class="sub">ارفع ملفك كما هو، حتى <b>${max}</b> مركبة في الملف. أطابق الأعمدة وأعرض لك الصفوف الصحيحة والمكررة واللي تحتاج تصحيح قبل أي حفظ.</p>
-    <input type="file" name="file" accept=".xlsx,.csv" required aria-label="ملف المركبات">
-    <div class="actions"><button class="primary">ارفع وراجع</button><a class="btn small" href="/api/imports/template.xlsx" download>نموذج جاهز</a></div></form>
-    <form class="man" hidden><p class="sub">لمركبة أو أكثر بدون ملف (حتى ${maxManual}). تراجعها قبل الحفظ.</p>
-    <div class="mrows"></div>
-    <div class="actions"><button type="button" class="small add">+ مركبة أخرى</button><button class="primary">راجع قبل الحفظ</button></div></form>`);
+    <form class="up">
+      <ol class="steps"><li><a class="btn small" href="/api/imports/template.xlsx" download>حمّل نموذج سيارة آب</a></li>
+        <li>عبّي المركبات في ورقة «Vehicles» — حتى <b>${max}</b> مركبة، ولا تغيّر أسماء الأعمدة.</li><li>ارفعه هنا، وأعرض لك الصحيحة والمكررة واللي تحتاج تصحيح قبل أي حفظ.</li></ol>
+      ${branchPick}
+      <input type="file" name="file" accept=".xlsx" required aria-label="ملف المركبات">
+      <div class="actions"><button class="primary">ارفع وراجع</button></div></form>
+    <form class="man" hidden><p class="sub">لمركبة أو أكثر بدون ملف (حتى ${maxManual}). نفس حقول نموذج سيارة آب، وتراجعها قبل الحفظ.</p>
+      <div class="mrows"></div>
+      <div class="actions"><button type="button" class="small add">+ مركبة أخرى</button><button class="primary">راجع قبل الحفظ</button></div></form>`);
   const up = d.querySelector('.up'), man = d.querySelector('.man'), rows = d.querySelector('.mrows');
   d.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
     d.querySelectorAll('.seg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     up.hidden = b.dataset.m !== 'x'; man.hidden = b.dataset.m !== 'm';
     if (!man.hidden && !rows.children.length) addRow();
   }));
-  const branchOpts = `<option value="">اختر الفرع</option>${(st.branches || []).map(x => `<option value="${esc(x.id)}" ${x.id === st.defaultBranch ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}`;
   function renumber() { [...rows.children].forEach((r, i) => { r.querySelector('.n').textContent = `مركبة ${i + 1}`; r.querySelector('.rm').hidden = rows.children.length === 1; }); d.querySelector('.add').disabled = rows.children.length >= maxManual; }
   function addRow() {
     if (rows.children.length >= maxManual) return;
     const r = document.createElement('fieldset'); r.className = 'mrow';
-    r.innerHTML = `<legend><span class="n"></span><button type="button" class="rm" aria-label="حذف المركبة">✕</button></legend>
-      <div class="row2"><div><label>رقم اللوحة</label><input data-f="plate" required placeholder="مثل: أ ب ج 1234" autocomplete="off"></div>
-      <div><label>الفرع</label><select data-f="branchId" required>${branchOpts}</select></div></div>
-      <div class="row2"><div><label>نوع الوقود</label><select data-f="fuelType">${opts(FUEL, 'gasoline91')}</select></div>
-      <div><label>حد الوقود (ريال)</label><input data-f="limitAmount" type="number" min="1" max="20000" value="1000" required></div></div>
-      <div class="row2"><div><label>دورة الحد</label><select data-f="limitPeriod">${opts(PERIOD, 'monthly')}</select></div>
-      <div><label>الطراز <span class="muted">(اختياري)</span></label><input data-f="make" placeholder="مثل: تويوتا هايلكس"></div></div>`;
+    r.innerHTML = `<legend><span class="n"></span><button type="button" class="rm" aria-label="حذف المركبة">✕</button></legend>${vehicleFields(F, branches, { branch: branches.length > 1 ? (st.defaultBranch || '') : undefined })}`;
     r.querySelector('.rm').addEventListener('click', () => { r.remove(); renumber(); });
-    rows.appendChild(r); renumber(); r.querySelector('[data-f=plate]').focus();
+    wireVehicleFields(r);
+    rows.appendChild(r); renumber(); r.querySelector('[data-f=code]').focus();
   }
   d.querySelector('.add').addEventListener('click', addRow);
+  function done(msg) { d.querySelector('.seg').remove(); up.remove(); man.outerHTML = `<p class="muted">${esc(msg)}</p>`; }
   man.addEventListener('submit', async e => {
     e.preventDefault();
-    const vehicles = [...rows.children].map(r => { const o = {}; r.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim() || null); o.limitAmount = o.limitAmount ? Number(o.limitAmount) : null; return o; });
+    const vehicles = [...rows.children].map(collectVehicle);
     await busy(e.submitter, async () => { const res = await api('POST', '/api/imports/manual', { requestId: c.request.id, vehicles }); done(`أرسلت ${vehicles.length} مركبة للمعاينة أدناه.`); render(res); });
   });
   up.addEventListener('submit', async e => {
     e.preventDefault();
     const fd = new FormData(e.target); fd.append('requestId', c.request.id);
-    await busy(e.target.querySelector('button'), async () => { const res = await api('POST', '/api/imports', fd); done('رُفع الملف — المعاينة أدناه.'); render(res); });
+    await busy(e.target.querySelector('button.primary'), async () => { const res = await api('POST', '/api/imports', fd); done('رُفع الملف — المعاينة أدناه.'); render(res); });
   });
-  function done(msg) { d.querySelector('.seg').remove(); up.remove(); man.outerHTML = `<p class="muted">${esc(msg)}</p>`; }
 }
-const ROWST = { valid: 'صحيحة', duplicate: 'مكررة في الملف', exists: 'موجودة مسبقًا', invalid: 'تحتاج تصحيح', queued: 'في الطابور', sending: 'جاري الحفظ', saved: 'محفوظة', failed: 'متعثرة' };
+const ROWST = { valid: 'صحيحة', duplicate: 'مكررة', exists: 'موجودة مسبقًا', invalid: 'تحتاج تصحيح', queued: 'في الطابور', sending: 'جاري الحفظ', saved: 'محفوظة', failed: 'متعثرة' };
 function importCard(c, el) {
   const b = c.batch; const draft = b.status === 'draft'; const running = b.status === 'running';
   const cnt = k => c.counts[k] || 0;
-  const branchSel = (v) => `<select data-f="branchId"><option value="">—</option>${c.branches.map(x => `<option value="${x.id}" ${x.id === v ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
-  const html = `${state(c.request)}<h3>${b.fileName === 'إضافة يدوية' ? 'مركبات مضافة يدويًا' : `مركبات من «${esc(b.fileName)}»`}</h3>
+  const html = `${state(c.request)}<h3>${b.manual ? 'مركبات مضافة يدويًا' : `مركبات من «${esc(b.fileName)}»`}</h3>
     <div class="row" style="gap:6px">${['valid', 'duplicate', 'exists', 'invalid', 'queued', 'sending', 'saved', 'failed'].filter(k => cnt(k)).map(k => `<span class="pill ${k === 'valid' || k === 'saved' ? 'ok' : k === 'invalid' || k === 'failed' ? 'err' : k === 'queued' || k === 'sending' ? 'brand' : 'warn'}" data-c="${k}">${ROWST[k]}: ${cnt(k)}</span>`).join('')}</div>
-    ${draft ? `<details><summary>مطابقة الأعمدة والقيم الافتراضية</summary><form class="map">
-      ${Object.entries(c.fields).map(([k, v]) => `<div class="row2"><label>${esc(v)}</label><select name="${k}"><option value="-1">— غير موجود —</option>${b.headers.map((h, i) => `<option value="${i}" ${b.mapping[k] === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></div>`).join('')}
-      <p class="sub">للصفوف اللي ما فيها قيمة:</p>
-      <div class="row2"><div><label>الوقود</label><select name="dFuel">${opts(FUEL, b.defaults.fuelType)}</select></div><div><label>دورة الحد</label><select name="dPeriod">${opts(PERIOD, b.defaults.limitPeriod)}</select></div></div>
-      <div class="row2"><div><label>الحد (ريال)</label><input type="number" name="dAmount" min="1" max="20000" value="${b.defaults.limitAmount ?? ''}"></div><div><label>الفرع</label><select name="dBranch"><option value="">—</option>${c.branches.map(x => `<option value="${x.id}" ${x.id === b.defaults.branchId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div></div>
-      <div class="actions"><button class="small">طبّق</button></div></form></details>` : ''}
-    ${(draft && cnt('valid')) || running ? `<div class="sub">${draft ? 'سيُحفظ' : 'يُحفظ الآن'}: ${c.summary.byBranch.map(x => `${esc(x.branch)} ${x.count}`).join('، ')} · ${c.summary.byFuel.map(x => `${esc(x.fuel)} ${x.count}`).join('، ')} · ${c.summary.byLimit.map(x => `${esc(x.limit)} (${x.count})`).join('، ')}</div>` : ''}
-    <div class="tablewrap"><table class="mini rows"><thead><tr><th>#</th><th>اللوحة</th><th>الفرع</th><th>الوقود</th><th>الحد</th><th>الحالة</th></tr></thead><tbody>
-    ${c.rows.map(r => {
-      const editable = (draft && r.status !== 'saved') || (r.status === 'failed' && !r.retryable);
-      const fix = editable && (r.status === 'invalid' || r.status === 'failed' || r.status === 'duplicate');
-      return `<tr data-row="${r.id}"><td>${r.rowNo}</td>
-        <td>${fix ? `<input data-f="plate" value="${esc(r.plate)}" aria-label="اللوحة">` : esc(r.plate)}</td>
-        <td>${fix ? branchSel(r.branchId) : esc(r.branch || '—')}</td>
-        <td>${fix ? `<select data-f="fuelType"><option value="">—</option>${opts(FUEL, r.fuel)}</select>` : esc(r.fuelName || '—')}</td>
-        <td>${fix ? `<input data-f="limitAmount" type="number" value="${r.limit ?? ''}" style="width:80px">` : (r.limit ? num(r.limit) + ' / ' + (PERIOD[r.period] || '') : '—')}</td>
-        <td class="st-${r.status}">${ROWST[r.status]}${r.syarahVehicleId ? ` <b>${esc(r.syarahVehicleId)}</b>` : ''}${r.operationRef ? `<br><span class="muted">${esc(r.operationRef)}</span>` : ''}${r.issues || r.error ? `<br><span class="muted">${esc(r.issues || r.error)}</span>` : ''}${fix ? `<br><button class="small fx">احفظ التصحيح</button>` : ''}</td></tr>`;
-    }).join('')}</tbody></table></div>
+    ${draft && !b.manual && c.branches.length > 1 ? `<form class="br row" style="gap:8px;align-items:end;margin-top:8px"><div style="flex:1"><label>الفرع اللي تنضاف له المركبات</label><select name="branchId"><option value="">اختر الفرع</option>${c.branches.map(x => `<option value="${esc(x.id)}" ${x.id === b.branchId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div><button class="small">طبّق</button></form>` : ''}
+    ${c.driverRows ? `<p class="note">${c.driverRows} ${c.driverRows === 1 ? 'صف فيه' : 'صفوف فيها'} بيانات سائق: مفتاح يضيف المركبات فقط في هذه المرحلة، وأضف السائقين من البوابة. لم تُحفظ بيانات السائقين ولا كلمات مرورهم.</p>` : ''}
+    ${(draft && cnt('valid')) || running ? `<div class="sub">${draft ? 'سيُحفظ' : 'يُحفظ الآن'}: ${c.summary.byBranch.map(x => `${esc(x.branch)} ${x.count}`).join('، ')} · ${c.summary.byType.map(x => `${esc(x.type)} ${x.count}`).join('، ')} · ${c.summary.byFuel.map(x => `${esc(x.fuel)} ${x.count}`).join('، ')}</div>` : ''}
+    <div class="tablewrap"><table class="mini rows"><thead><tr><th>#</th><th>اللوحة</th><th>الرمز</th><th>النوع</th><th>الوقود</th><th>الفرع</th><th>الحالة</th></tr></thead><tbody>
+    ${c.rows.map(r => `<tr data-row="${r.id}"><td>${r.rowNo}</td><td>${esc(r.plate || '—')}</td><td>${esc(r.code || '—')}</td><td>${esc(r.vehicleType || '—')}</td><td>${esc(r.fuelName || '—')}</td><td>${esc(r.branch || '—')}</td>
+        <td class="st-${r.status}">${ROWST[r.status]}${r.syarahVehicleId ? ` <b>${esc(r.syarahVehicleId)}</b>` : ''}${r.operationRef ? `<br><span class="muted">${esc(r.operationRef)}</span>` : ''}${r.issues || r.error ? `<br><span class="muted">${esc(r.issues || r.error)}</span>` : ''}${r.input ? `<br><button class="small fx">صحّح</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
     <div class="actions">
       ${draft ? `<button class="primary go" ${cnt('valid') ? '' : 'disabled'}>اعتمد وأضف ${cnt('valid')} مركبة</button><button class="no">إلغاء</button>` : ''}
       ${!draft && !running && c.rows.some(r => r.status === 'failed' && r.retryable) ? `<button class="primary rt">أعد محاولة المتعثرة</button>` : ''}
@@ -343,15 +384,14 @@ function importCard(c, el) {
   const d = el || bot('');
   d.innerHTML = html;
   const reload = async () => importCard(await api('GET', `/api/imports/${b.id}`), d);
-  d.querySelector('.map')?.addEventListener('submit', e => {
-    e.preventDefault(); const f = e.target; const mapping = {};
-    Object.keys(c.fields).forEach(k => { const v = +f[k].value; if (v >= 0) mapping[k] = v; });
-    busy(f.querySelector('button'), async () => importCard(await api('PUT', `/api/imports/${b.id}/mapping`, { mapping, defaults: { fuelType: f.dFuel.value, limitPeriod: f.dPeriod.value, limitAmount: f.dAmount.value ? +f.dAmount.value : null, branchId: f.dBranch.value || null } }), d));
-  });
+  d.querySelector('.br')?.addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, async () => importCard(await api('PUT', `/api/imports/${b.id}/branch`, { branchId: e.target.branchId.value || null }), d)); });
   $$('.fx', d).forEach(btn => btn.addEventListener('click', () => {
-    const tr = btn.closest('tr'); const body = {};
-    $$('[data-f]', tr).forEach(x => { if (x.value !== '') body[x.dataset.f] = x.dataset.f === 'limitAmount' ? +x.value : x.value; });
-    busy(btn, async () => importCard(await api('PATCH', `/api/imports/${b.id}/rows/${tr.dataset.row}`, body), d));
+    const tr = btn.closest('tr'); const r = c.rows.find(x => String(x.id) === tr.dataset.row);
+    if (tr.nextElementSibling?.classList.contains('fixrow')) { tr.nextElementSibling.remove(); return; }
+    const fx = document.createElement('tr'); fx.className = 'fixrow';
+    fx.innerHTML = `<td colspan="7"><form class="fixf">${vehicleFields(c.form, c.branches, r.input)}<div class="actions"><button class="primary small">احفظ التصحيح</button></div></form></td>`;
+    tr.after(fx); wireVehicleFields(fx);
+    fx.querySelector('form').addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, async () => importCard(await api('PATCH', `/api/imports/${b.id}/rows/${r.id}`, collectVehicle(fx)), d)); });
   }));
   d.querySelector('.go')?.addEventListener('click', e => busy(e.target, async () => { importCard(await api('POST', `/api/imports/${b.id}/confirm`), d); }));
   d.querySelector('.no')?.addEventListener('click', e => busy(e.target, async () => { await api('POST', `/api/requests/${c.request.id}/cancel`); d.querySelector('.actions').innerHTML = '<span class="muted">أُلغيت الدفعة — لم يُحفظ شيء.</span>'; }));

@@ -290,6 +290,10 @@ namespace MiftahBiz.Api.Data.Migrations
                     b.Property<string>("BranchId")
                         .HasColumnType("text");
 
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Error")
                         .HasColumnType("text");
 
