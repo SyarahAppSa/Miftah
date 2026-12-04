@@ -57,7 +57,7 @@ function login() {
   document.body.classList.add('out'); $('#title').textContent = 'دخول الموظفين'; $('#nav').innerHTML = ''; $('#who').innerHTML = '';
   app.innerHTML = `<section class="card" style="max-width:480px;margin:auto"><h2>دخول فريق مفتاح</h2>
     <form id="lf"><label for="sid">رقم الموظف</label><input id="sid" required autocomplete="username"><label for="key">مفتاح الدخول</label><input id="key" type="password" required autocomplete="current-password"><div style="margin-top:12px"><button class="primary">دخول</button></div></form>
-    ${cfg.testEnvironment ? `<h3>بيئة الاختبار</h3><div class="row"><button class="small" data-s="ADM-1">مدير التجربة</button><button class="small" data-s="SUP-1">موظف دعم</button></div>` : ''}</section>`;
+    ${cfg.testLogin ? `<h3>بيئة الاختبار</h3><div class="row"><button class="small" data-s="ADM-1">مدير التجربة</button><button class="small" data-s="SUP-1">موظف دعم</button></div>` : ''}</section>`;
   const done = async (p) => { me = p ? await api('GET', '/api/admin/me') : null; if (!location.hash) location.hash = '#/overview'; route(); };
   $('#lf').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { await api('POST', '/api/admin/login', { id: $('#sid').value, key: $('#key').value }); await done(true); }); };
   $$('[data-s]', app).forEach(b => b.onclick = () => busy(b, async () => { await api('POST', '/api/admin/test-login', { id: b.dataset.s }); await done(true); }));

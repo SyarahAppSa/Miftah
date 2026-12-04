@@ -1,0 +1,304 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="d37262ca-483e-44b4-aeba-c43c5c4c9676" name="@vm 2026-12-04 17:48:11" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-04T17:48:11.0207804+00:00" queuing="2026-12-04T17:48:11.0207805+00:00" start="2026-12-04T17:48:05.9180035+00:00" finish="2026-12-04T17:48:23.3337785+00:00" />
+  <TestSettings name="default" id="e85e5eed-11c3-4a96-a11a-65f6990b3d0e">
+    <Deployment runDeploymentRoot="_vm_2026-12-04_17_48_11" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="d5292bce-1569-4ee1-8284-ec2f18c102d9" testId="0bfc670b-f3fe-1967-4cb3-9db9d296ca29" testName="MiftahBiz.Tests.UnitTest1.Test1" computerName="vm" duration="00:00:00.0009129" startTime="2026-12-04T17:48:13.0343853+00:00" endTime="2026-12-04T17:48:13.0355641+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d5292bce-1569-4ee1-8284-ec2f18c102d9" />
+    <UnitTestResult executionId="3e48456f-848c-40c6-86d3-0e70c8a46663" testId="a6e855ff-8a23-55e9-d2d7-32de5666e1ef" testName="MiftahBiz.Tests.A4_RecoveryTests.Long_outage_marks_rows_failed_and_retryable_then_customer_retry_saves_once" computerName="vm" duration="00:00:00.5919297" startTime="2026-12-04T17:48:14.5567705+00:00" endTime="2026-12-04T17:48:15.1486415+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3e48456f-848c-40c6-86d3-0e70c8a46663" />
+    <UnitTestResult executionId="33e6120d-3583-446d-8cdc-b7682d26a7fe" testId="b4aa2670-5214-658b-e4be-0ef8c9943259" testName="MiftahBiz.Tests.A2_AccuracyTests.Saudi_dialect_requests_resolve_to_the_right_period_and_branch_without_a_model" computerName="vm" duration="00:00:00.1694636" startTime="2026-12-04T17:48:22.9580864+00:00" endTime="2026-12-04T17:48:23.1280260+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="33e6120d-3583-446d-8cdc-b7682d26a7fe" />
+    <UnitTestResult executionId="3f5d127e-f785-4e35-940a-54d6c0fa0852" testId="ad342543-3aba-7a6e-b3e0-c09a3740c5ce" testName="MiftahBiz.Tests.A2_AccuracyTests.Consumption_report_matches_independent_ledger_totals(user: &quot;U-1001&quot;, branch: null)" computerName="vm" duration="00:00:00.0452023" startTime="2026-12-04T17:48:22.8628082+00:00" endTime="2026-12-04T17:48:22.9086747+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3f5d127e-f785-4e35-940a-54d6c0fa0852" />
+    <UnitTestResult executionId="fcd8c7a0-f4da-4836-b46f-1b548322c118" testId="c447d005-0c26-d558-4efe-d66827e699a7" testName="MiftahBiz.Tests.A3_CompletionTests.Scheduled_report_reaches_the_test_recipient_on_time_with_SyarahApp_numbers" computerName="vm" duration="00:00:01.6406790" startTime="2026-12-04T17:48:09.3554511+00:00" endTime="2026-12-04T17:48:10.9705732+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fcd8c7a0-f4da-4836-b46f-1b548322c118" />
+    <UnitTestResult executionId="feb7c283-ea97-4ca0-a576-25c2b177425b" testId="987a0455-e954-6a1a-05fe-fc63594b3539" testName="MiftahBiz.Tests.A4_RecoveryTests.Vehicle_saved_once_when_SyarahApp_reply_is_lost_after_commit" computerName="vm" duration="00:00:00.2478005" startTime="2026-12-04T17:48:15.1490389+00:00" endTime="2026-12-04T17:48:15.3973424+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="feb7c283-ea97-4ca0-a576-25c2b177425b" />
+    <UnitTestResult executionId="689826d0-be5f-4dff-b8dd-6b4c631ff9de" testId="f67bf35c-afa5-d1f6-8c64-ce9a8b242477" testName="MiftahBiz.Tests.A2_AccuracyTests.Consumption_report_matches_independent_ledger_totals(user: &quot;U-1001&quot;, branch: &quot;B-12&quot;)" computerName="vm" duration="00:00:00.0504198" startTime="2026-12-04T17:48:22.8114747+00:00" endTime="2026-12-04T17:48:22.8625980+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="689826d0-be5f-4dff-b8dd-6b4c631ff9de" />
+    <UnitTestResult executionId="c226ac7c-c210-4610-a176-ad805ac00277" testId="29d84f95-805d-db3e-46dd-e43ced6237a6" testName="MiftahBiz.Tests.A4_RecoveryTests.Outage_before_execution_is_retried_until_saved_and_duplicate_confirms_are_rejected" computerName="vm" duration="00:00:00.3960995" startTime="2026-12-04T17:48:15.9236644+00:00" endTime="2026-12-04T17:48:16.3201101+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c226ac7c-c210-4610-a176-ad805ac00277" />
+    <UnitTestResult executionId="0c75b272-3e19-418a-93ab-47747a0466b2" testId="9672b974-5ece-7447-61a3-0e08aa940d69" testName="MiftahBiz.Tests.A1_IsolationTests.Sessions_come_only_from_SyarahApp_and_cannot_be_forged_or_reused" computerName="vm" duration="00:00:00.0329754" startTime="2026-12-04T17:48:19.2553845+00:00" endTime="2026-12-04T17:48:19.2886797+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0c75b272-3e19-418a-93ab-47747a0466b2" />
+    <UnitTestResult executionId="98d24955-e0fc-485b-bb16-83664beb9bfb" testId="a2e9347c-3d9d-963f-e1fa-ce6233e0dd4e" testName="MiftahBiz.Tests.A4_RecoveryTests.Emergency_stop_pauses_in_flight_rows_and_resume_continues_where_it_stopped" computerName="vm" duration="00:00:00.3042025" startTime="2026-12-04T17:48:16.3203854+00:00" endTime="2026-12-04T17:48:16.6250570+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="98d24955-e0fc-485b-bb16-83664beb9bfb" />
+    <UnitTestResult executionId="243ef467-1a35-47e7-ae81-e80a80ee99e7" testId="409e6f0d-ec4c-49e6-64a8-9694860c9eb3" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: &quot;B-11&quot;, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" computerName="vm" duration="00:00:00.1712695" startTime="2026-12-04T17:48:20.7249062+00:00" endTime="2026-12-04T17:48:20.8967243+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="243ef467-1a35-47e7-ae81-e80a80ee99e7" />
+    <UnitTestResult executionId="44756f94-39be-4ffd-beab-328eefeae286" testId="f13173fe-4845-b863-f45c-3dc4f128839f" testName="MiftahBiz.Tests.A4_RecoveryTests.Balance_transfer_executes_once_despite_lost_reply_and_double_confirm" computerName="vm" duration="00:00:00.4414332" startTime="2026-12-04T17:48:15.3977319+00:00" endTime="2026-12-04T17:48:15.8394893+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="44756f94-39be-4ffd-beab-328eefeae286" />
+    <UnitTestResult executionId="dfad5f6b-cd82-401a-8325-264a73e0517b" testId="3edf20ac-09d0-d816-8984-626bce8c2c60" testName="MiftahBiz.Tests.A3_CompletionTests.Excel_vehicles_are_previewed_then_saved_in_SyarahApp_and_visible_in_the_portal" computerName="vm" duration="00:00:01.5499008" startTime="2026-12-04T17:48:11.2562645+00:00" endTime="2026-12-04T17:48:12.8054355+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dfad5f6b-cd82-401a-8325-264a73e0517b" />
+    <UnitTestResult executionId="529a9820-5ec1-4ac9-b66b-ac7311974e5a" testId="5a7ada4b-c4a5-243c-66c4-7daf62ddc122" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1003&quot;, branch: null, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" computerName="vm" duration="00:00:00.0614108" startTime="2026-12-04T17:48:20.8970803+00:00" endTime="2026-12-04T17:48:20.9588493+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="529a9820-5ec1-4ac9-b66b-ac7311974e5a" />
+    <UnitTestResult executionId="939fd4ed-288e-472a-9c73-606ba743cb25" testId="9e27c102-1b1e-7a57-d16e-69b7ca20b544" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: &quot;B-13&quot;, from: &quot;2026-12-01&quot;, to: &quot;2026-12-04&quot;)" computerName="vm" duration="00:00:00.3093995" startTime="2026-12-04T17:48:20.4143912+00:00" endTime="2026-12-04T17:48:20.7245866+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="939fd4ed-288e-472a-9c73-606ba743cb25" />
+    <UnitTestResult executionId="0a3215c9-fcd2-4e83-b2fe-dc04dbf87c3e" testId="a02c77bb-c1a2-861d-1b75-2c25d87a1fa6" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: null, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" computerName="vm" duration="00:00:00.2405542" startTime="2026-12-04T17:48:21.0850085+00:00" endTime="2026-12-04T17:48:21.3264826+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0a3215c9-fcd2-4e83-b2fe-dc04dbf87c3e" />
+    <UnitTestResult executionId="fc0de9ed-ce66-433c-af4b-17880d354028" testId="08754069-651e-aa2f-6ca6-1f61fe812de7" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: &quot;main&quot;, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" computerName="vm" duration="00:00:00.1252096" startTime="2026-12-04T17:48:20.9592524+00:00" endTime="2026-12-04T17:48:21.0846930+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fc0de9ed-ce66-433c-af4b-17880d354028" />
+    <UnitTestResult executionId="22e9bd76-dd7a-4272-aa2e-3d7cc69b8de1" testId="48688db4-8090-4c3a-7e52-f9dcffe2da73" testName="MiftahBiz.Tests.A4_RecoveryTests.SyarahApp_outage_on_a_read_shows_a_clear_error_and_records_the_failed_step" computerName="vm" duration="00:00:00.0831580" startTime="2026-12-04T17:48:15.8398313+00:00" endTime="2026-12-04T17:48:15.9233069+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="22e9bd76-dd7a-4272-aa2e-3d7cc69b8de1" />
+    <UnitTestResult executionId="cfe0e7bd-1dad-4fe0-aec8-a7cbf81bd745" testId="0ca37ea4-c232-2c70-8bf6-68482b1fc189" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1002&quot;, branch: null, from: &quot;2026-09-15&quot;, to: &quot;2026-10-14&quot;)" computerName="vm" duration="00:00:00.3679768" startTime="2026-12-04T17:48:21.3271485+00:00" endTime="2026-12-04T17:48:21.6951019+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cfe0e7bd-1dad-4fe0-aec8-a7cbf81bd745" />
+    <UnitTestResult executionId="8746ca55-19ad-4f46-b403-1b70167fdef4" testId="ade2aa04-04b7-a00b-bf63-c806936c6f20" testName="MiftahBiz.Tests.A1_IsolationTests.Branch_manager_sees_and_acts_only_within_his_branch" computerName="vm" duration="00:00:00.2809054" startTime="2026-12-04T17:48:18.9740213+00:00" endTime="2026-12-04T17:48:19.2550359+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8746ca55-19ad-4f46-b403-1b70167fdef4" />
+    <UnitTestResult executionId="84297ba8-6782-4978-b847-205dabb865c6" testId="72387098-281e-97b7-5201-afeaef261d1d" testName="MiftahBiz.Tests.A1_IsolationTests.Support_staff_see_minimal_data_and_cannot_change_settings" computerName="vm" duration="00:00:00.3029221" startTime="2026-12-04T17:48:17.8030818+00:00" endTime="2026-12-04T17:48:18.1064776+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="84297ba8-6782-4978-b847-205dabb865c6" />
+    <UnitTestResult executionId="d770a2aa-4af4-42a2-9403-65fc287d3073" testId="4faceeb6-8416-c66b-7606-356abc6d769b" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: null, from: &quot;2026-07-01&quot;, to: &quot;2026-12-03&quot;)" computerName="vm" duration="00:00:01.0528471" startTime="2026-12-04T17:48:21.6954436+00:00" endTime="2026-12-04T17:48:22.7489136+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d770a2aa-4af4-42a2-9403-65fc287d3073" />
+    <UnitTestResult executionId="3d4cad94-2c5e-4ddb-b3ed-1f726b164287" testId="57694420-f3aa-86e8-4fe5-8883e7c0c1a3" testName="MiftahBiz.Tests.A1_IsolationTests.Permissions_are_checked_on_every_read_and_action" computerName="vm" duration="00:00:00.5518541" startTime="2026-12-04T17:48:18.4211890+00:00" endTime="2026-12-04T17:48:18.9735354+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d4cad94-2c5e-4ddb-b3ed-1f726b164287" />
+    <UnitTestResult executionId="442c7c02-a750-423d-8970-5bbc5df56787" testId="c6cb0035-7661-a64f-4048-e28d75c13d63" testName="MiftahBiz.Tests.A4_RecoveryTests.AI_provider_outage_falls_back_to_the_other_provider_then_degrades_to_buttons" computerName="vm" duration="00:00:00.7758485" startTime="2026-12-04T17:48:13.7793282+00:00" endTime="2026-12-04T17:48:14.5558600+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="442c7c02-a750-423d-8970-5bbc5df56787" />
+    <UnitTestResult executionId="5d722eaa-6705-4e51-bda8-0f5d0ddb3844" testId="10195380-9345-97e9-c402-1b2045b27657" testName="MiftahBiz.Tests.A4_RecoveryTests.Scheduled_report_is_sent_once_per_period_across_restarts_outages_and_stuck_sends" computerName="vm" duration="00:00:00.2835718" startTime="2026-12-04T17:48:16.6254923+00:00" endTime="2026-12-04T17:48:16.9096449+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5d722eaa-6705-4e51-bda8-0f5d0ddb3844" />
+    <UnitTestResult executionId="da7ec2ea-02d6-40d2-9b42-be22851e0cad" testId="8d20c061-a9d9-cec4-e520-f81d90ceb5dd" testName="MiftahBiz.Tests.A2_AccuracyTests.Consumption_report_matches_independent_ledger_totals(user: &quot;U-1003&quot;, branch: null)" computerName="vm" duration="00:00:00.0483685" startTime="2026-12-04T17:48:22.9089263+00:00" endTime="2026-12-04T17:48:22.9577893+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="da7ec2ea-02d6-40d2-9b42-be22851e0cad" />
+    <UnitTestResult executionId="560c635a-1475-49ac-b50d-b4ae8cca3f32" testId="d4d600b4-c771-7f2d-2c29-d5b4ddbae28a" testName="MiftahBiz.Tests.A3_CompletionTests.Instant_report_is_sent_to_an_approved_recipient_and_costed" computerName="vm" duration="00:00:00.2821389" startTime="2026-12-04T17:48:11.0015839+00:00" endTime="2026-12-04T17:48:11.2547865+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="560c635a-1475-49ac-b50d-b4ae8cca3f32" />
+    <UnitTestResult executionId="f63fef85-52ab-443b-8f8b-12d0676d99b1" testId="3428eae7-95e4-f378-6ca1-09d8886c9e0f" testName="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-2001&quot;, branch: &quot;B-22&quot;, from: &quot;2026-08-01&quot;, to: &quot;2026-11-30&quot;)" computerName="vm" duration="00:00:00.0618139" startTime="2026-12-04T17:48:22.7491662+00:00" endTime="2026-12-04T17:48:22.8112748+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f63fef85-52ab-443b-8f8b-12d0676d99b1" />
+    <UnitTestResult executionId="5749c7b0-27cc-46e5-9207-87681dd64f7f" testId="8e8480b0-6f73-216a-822a-b05ad6f0396d" testName="MiftahBiz.Tests.A1_IsolationTests.Companies_cannot_see_or_touch_each_other" computerName="vm" duration="00:00:00.3135742" startTime="2026-12-04T17:48:18.1068700+00:00" endTime="2026-12-04T17:48:18.4208655+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5749c7b0-27cc-46e5-9207-87681dd64f7f" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="MiftahBiz.Tests.A1_IsolationTests.Support_staff_see_minimal_data_and_cannot_change_settings" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="72387098-281e-97b7-5201-afeaef261d1d">
+      <Execution id="84297ba8-6782-4978-b847-205dabb865c6" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A1_IsolationTests" name="Support_staff_see_minimal_data_and_cannot_change_settings" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.Balance_transfer_executes_once_despite_lost_reply_and_double_confirm" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="f13173fe-4845-b863-f45c-3dc4f128839f">
+      <Execution id="44756f94-39be-4ffd-beab-328eefeae286" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="Balance_transfer_executes_once_despite_lost_reply_and_double_confirm" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1002&quot;, branch: null, from: &quot;2026-09-15&quot;, to: &quot;2026-10-14&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="0ca37ea4-c232-2c70-8bf6-68482b1fc189">
+      <Execution id="cfe0e7bd-1dad-4fe0-aec8-a7cbf81bd745" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: &quot;main&quot;, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="08754069-651e-aa2f-6ca6-1f61fe812de7">
+      <Execution id="fc0de9ed-ce66-433c-af4b-17880d354028" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Consumption_report_matches_independent_ledger_totals(user: &quot;U-1003&quot;, branch: null)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="8d20c061-a9d9-cec4-e520-f81d90ceb5dd">
+      <Execution id="da7ec2ea-02d6-40d2-9b42-be22851e0cad" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Consumption_report_matches_independent_ledger_totals" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Consumption_report_matches_independent_ledger_totals(user: &quot;U-1001&quot;, branch: &quot;B-12&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="f67bf35c-afa5-d1f6-8c64-ce9a8b242477">
+      <Execution id="689826d0-be5f-4dff-b8dd-6b4c631ff9de" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Consumption_report_matches_independent_ledger_totals" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1003&quot;, branch: null, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="5a7ada4b-c4a5-243c-66c4-7daf62ddc122">
+      <Execution id="529a9820-5ec1-4ac9-b66b-ac7311974e5a" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: &quot;B-13&quot;, from: &quot;2026-12-01&quot;, to: &quot;2026-12-04&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="9e27c102-1b1e-7a57-d16e-69b7ca20b544">
+      <Execution id="939fd4ed-288e-472a-9c73-606ba743cb25" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.Emergency_stop_pauses_in_flight_rows_and_resume_continues_where_it_stopped" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="a2e9347c-3d9d-963f-e1fa-ce6233e0dd4e">
+      <Execution id="98d24955-e0fc-485b-bb16-83664beb9bfb" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="Emergency_stop_pauses_in_flight_rows_and_resume_continues_where_it_stopped" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.UnitTest1.Test1" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="0bfc670b-f3fe-1967-4cb3-9db9d296ca29">
+      <Execution id="d5292bce-1569-4ee1-8284-ec2f18c102d9" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.UnitTest1" name="Test1" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: null, from: &quot;2026-07-01&quot;, to: &quot;2026-12-03&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="4faceeb6-8416-c66b-7606-356abc6d769b">
+      <Execution id="d770a2aa-4af4-42a2-9403-65fc287d3073" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Consumption_report_matches_independent_ledger_totals(user: &quot;U-1001&quot;, branch: null)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="ad342543-3aba-7a6e-b3e0-c09a3740c5ce">
+      <Execution id="3f5d127e-f785-4e35-940a-54d6c0fa0852" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Consumption_report_matches_independent_ledger_totals" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.AI_provider_outage_falls_back_to_the_other_provider_then_degrades_to_buttons" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="c6cb0035-7661-a64f-4048-e28d75c13d63">
+      <Execution id="442c7c02-a750-423d-8970-5bbc5df56787" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="AI_provider_outage_falls_back_to_the_other_provider_then_degrades_to_buttons" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A3_CompletionTests.Instant_report_is_sent_to_an_approved_recipient_and_costed" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="d4d600b4-c771-7f2d-2c29-d5b4ddbae28a">
+      <Execution id="560c635a-1475-49ac-b50d-b4ae8cca3f32" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A3_CompletionTests" name="Instant_report_is_sent_to_an_approved_recipient_and_costed" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-2001&quot;, branch: &quot;B-22&quot;, from: &quot;2026-08-01&quot;, to: &quot;2026-11-30&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="3428eae7-95e4-f378-6ca1-09d8886c9e0f">
+      <Execution id="f63fef85-52ab-443b-8f8b-12d0676d99b1" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A3_CompletionTests.Scheduled_report_reaches_the_test_recipient_on_time_with_SyarahApp_numbers" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="c447d005-0c26-d558-4efe-d66827e699a7">
+      <Execution id="fcd8c7a0-f4da-4836-b46f-1b548322c118" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A3_CompletionTests" name="Scheduled_report_reaches_the_test_recipient_on_time_with_SyarahApp_numbers" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.Outage_before_execution_is_retried_until_saved_and_duplicate_confirms_are_rejected" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="29d84f95-805d-db3e-46dd-e43ced6237a6">
+      <Execution id="c226ac7c-c210-4610-a176-ad805ac00277" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="Outage_before_execution_is_retried_until_saved_and_duplicate_confirms_are_rejected" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Saudi_dialect_requests_resolve_to_the_right_period_and_branch_without_a_model" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="b4aa2670-5214-658b-e4be-0ef8c9943259">
+      <Execution id="33e6120d-3583-446d-8cdc-b7682d26a7fe" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Saudi_dialect_requests_resolve_to_the_right_period_and_branch_without_a_model" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A1_IsolationTests.Sessions_come_only_from_SyarahApp_and_cannot_be_forged_or_reused" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="9672b974-5ece-7447-61a3-0e08aa940d69">
+      <Execution id="0c75b272-3e19-418a-93ab-47747a0466b2" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A1_IsolationTests" name="Sessions_come_only_from_SyarahApp_and_cannot_be_forged_or_reused" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.Scheduled_report_is_sent_once_per_period_across_restarts_outages_and_stuck_sends" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="10195380-9345-97e9-c402-1b2045b27657">
+      <Execution id="5d722eaa-6705-4e51-bda8-0f5d0ddb3844" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="Scheduled_report_is_sent_once_per_period_across_restarts_outages_and_stuck_sends" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A3_CompletionTests.Excel_vehicles_are_previewed_then_saved_in_SyarahApp_and_visible_in_the_portal" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="3edf20ac-09d0-d816-8984-626bce8c2c60">
+      <Execution id="dfad5f6b-cd82-401a-8325-264a73e0517b" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A3_CompletionTests" name="Excel_vehicles_are_previewed_then_saved_in_SyarahApp_and_visible_in_the_portal" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A1_IsolationTests.Branch_manager_sees_and_acts_only_within_his_branch" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="ade2aa04-04b7-a00b-bf63-c806936c6f20">
+      <Execution id="8746ca55-19ad-4f46-b403-1b70167fdef4" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A1_IsolationTests" name="Branch_manager_sees_and_acts_only_within_his_branch" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.SyarahApp_outage_on_a_read_shows_a_clear_error_and_records_the_failed_step" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="48688db4-8090-4c3a-7e52-f9dcffe2da73">
+      <Execution id="22e9bd76-dd7a-4272-aa2e-3d7cc69b8de1" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="SyarahApp_outage_on_a_read_shows_a_clear_error_and_records_the_failed_step" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A1_IsolationTests.Permissions_are_checked_on_every_read_and_action" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="57694420-f3aa-86e8-4fe5-8883e7c0c1a3">
+      <Execution id="3d4cad94-2c5e-4ddb-b3ed-1f726b164287" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A1_IsolationTests" name="Permissions_are_checked_on_every_read_and_action" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.Vehicle_saved_once_when_SyarahApp_reply_is_lost_after_commit" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="987a0455-e954-6a1a-05fe-fc63594b3539">
+      <Execution id="feb7c283-ea97-4ca0-a576-25c2b177425b" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="Vehicle_saved_once_when_SyarahApp_reply_is_lost_after_commit" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: &quot;B-11&quot;, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="409e6f0d-ec4c-49e6-64a8-9694860c9eb3">
+      <Execution id="243ef467-1a35-47e7-ae81-e80a80ee99e7" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A1_IsolationTests.Companies_cannot_see_or_touch_each_other" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="8e8480b0-6f73-216a-822a-b05ad6f0396d">
+      <Execution id="5749c7b0-27cc-46e5-9207-87681dd64f7f" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A1_IsolationTests" name="Companies_cannot_see_or_touch_each_other" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A2_AccuracyTests.Statement_matches_the_portal_exactly(user: &quot;U-1001&quot;, branch: null, from: &quot;2026-11-01&quot;, to: &quot;2026-11-30&quot;)" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="a02c77bb-c1a2-861d-1b75-2c25d87a1fa6">
+      <Execution id="0a3215c9-fcd2-4e83-b2fe-dc04dbf87c3e" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A2_AccuracyTests" name="Statement_matches_the_portal_exactly" />
+    </UnitTest>
+    <UnitTest name="MiftahBiz.Tests.A4_RecoveryTests.Long_outage_marks_rows_failed_and_retryable_then_customer_retry_saves_once" storage="/home/user/miftah-business/tests/miftahbiz.tests/bin/debug/net10.0/miftahbiz.tests.dll" id="a6e855ff-8a23-55e9-d2d7-32de5666e1ef">
+      <Execution id="3e48456f-848c-40c6-86d3-0e70c8a46663" />
+      <TestMethod codeBase="/home/user/miftah-business/tests/MiftahBiz.Tests/bin/Debug/net10.0/MiftahBiz.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="MiftahBiz.Tests.A4_RecoveryTests" name="Long_outage_marks_rows_failed_and_retryable_then_customer_retry_saves_once" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="0bfc670b-f3fe-1967-4cb3-9db9d296ca29" executionId="d5292bce-1569-4ee1-8284-ec2f18c102d9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a6e855ff-8a23-55e9-d2d7-32de5666e1ef" executionId="3e48456f-848c-40c6-86d3-0e70c8a46663" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b4aa2670-5214-658b-e4be-0ef8c9943259" executionId="33e6120d-3583-446d-8cdc-b7682d26a7fe" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ad342543-3aba-7a6e-b3e0-c09a3740c5ce" executionId="3f5d127e-f785-4e35-940a-54d6c0fa0852" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c447d005-0c26-d558-4efe-d66827e699a7" executionId="fcd8c7a0-f4da-4836-b46f-1b548322c118" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="987a0455-e954-6a1a-05fe-fc63594b3539" executionId="feb7c283-ea97-4ca0-a576-25c2b177425b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f67bf35c-afa5-d1f6-8c64-ce9a8b242477" executionId="689826d0-be5f-4dff-b8dd-6b4c631ff9de" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="29d84f95-805d-db3e-46dd-e43ced6237a6" executionId="c226ac7c-c210-4610-a176-ad805ac00277" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9672b974-5ece-7447-61a3-0e08aa940d69" executionId="0c75b272-3e19-418a-93ab-47747a0466b2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a2e9347c-3d9d-963f-e1fa-ce6233e0dd4e" executionId="98d24955-e0fc-485b-bb16-83664beb9bfb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="409e6f0d-ec4c-49e6-64a8-9694860c9eb3" executionId="243ef467-1a35-47e7-ae81-e80a80ee99e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f13173fe-4845-b863-f45c-3dc4f128839f" executionId="44756f94-39be-4ffd-beab-328eefeae286" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3edf20ac-09d0-d816-8984-626bce8c2c60" executionId="dfad5f6b-cd82-401a-8325-264a73e0517b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5a7ada4b-c4a5-243c-66c4-7daf62ddc122" executionId="529a9820-5ec1-4ac9-b66b-ac7311974e5a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9e27c102-1b1e-7a57-d16e-69b7ca20b544" executionId="939fd4ed-288e-472a-9c73-606ba743cb25" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a02c77bb-c1a2-861d-1b75-2c25d87a1fa6" executionId="0a3215c9-fcd2-4e83-b2fe-dc04dbf87c3e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="08754069-651e-aa2f-6ca6-1f61fe812de7" executionId="fc0de9ed-ce66-433c-af4b-17880d354028" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48688db4-8090-4c3a-7e52-f9dcffe2da73" executionId="22e9bd76-dd7a-4272-aa2e-3d7cc69b8de1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0ca37ea4-c232-2c70-8bf6-68482b1fc189" executionId="cfe0e7bd-1dad-4fe0-aec8-a7cbf81bd745" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ade2aa04-04b7-a00b-bf63-c806936c6f20" executionId="8746ca55-19ad-4f46-b403-1b70167fdef4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="72387098-281e-97b7-5201-afeaef261d1d" executionId="84297ba8-6782-4978-b847-205dabb865c6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4faceeb6-8416-c66b-7606-356abc6d769b" executionId="d770a2aa-4af4-42a2-9403-65fc287d3073" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="57694420-f3aa-86e8-4fe5-8883e7c0c1a3" executionId="3d4cad94-2c5e-4ddb-b3ed-1f726b164287" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c6cb0035-7661-a64f-4048-e28d75c13d63" executionId="442c7c02-a750-423d-8970-5bbc5df56787" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10195380-9345-97e9-c402-1b2045b27657" executionId="5d722eaa-6705-4e51-bda8-0f5d0ddb3844" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8d20c061-a9d9-cec4-e520-f81d90ceb5dd" executionId="da7ec2ea-02d6-40d2-9b42-be22851e0cad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d4d600b4-c771-7f2d-2c29-d5b4ddbae28a" executionId="560c635a-1475-49ac-b50d-b4ae8cca3f32" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3428eae7-95e4-f378-6ca1-09d8886c9e0f" executionId="f63fef85-52ab-443b-8f8b-12d0676d99b1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8e8480b0-6f73-216a-822a-b05ad6f0396d" executionId="5749c7b0-27cc-46e5-9207-87681dd64f7f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="29" executed="29" passed="29" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.10]   Discovering: MiftahBiz.Tests
+[xUnit.net 00:00:00.16]   Discovered:  MiftahBiz.Tests
+[xUnit.net 00:00:00.20]   Starting:    MiftahBiz.Tests
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/Syarah.Sandbox
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM "__EFMigrationsHistory"
+      ORDER BY "MigrationId";
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+      No XML encryptor configured. Key {c5b867ab-0bff-453b-af8e-02076c6d6294} may be persisted to storage in unencrypted form.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/MiftahBiz.Api
+warn: Microsoft.EntityFrameworkCore.Query[10102]
+      The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased.
+warn: Microsoft.EntityFrameworkCore.Query[10102]
+      The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased.
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/Syarah.Sandbox
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM "__EFMigrationsHistory"
+      ORDER BY "MigrationId";
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+      No XML encryptor configured. Key {128f1a9e-c1c7-4875-a53f-d8c3b2a19103} may be persisted to storage in unencrypted form.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/MiftahBiz.Api
+warn: MiftahBiz.Api.Assist.AiRouter[0]
+      ai provider anthropic failed: HttpRequestException
+warn: MiftahBiz.Api.Assist.AiRouter[0]
+      ai provider anthropic failed: HttpRequestException
+warn: MiftahBiz.Api.Assist.AiRouter[0]
+      ai provider openai failed: HttpRequestException
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/Syarah.Sandbox
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM "__EFMigrationsHistory"
+      ORDER BY "MigrationId";
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+      No XML encryptor configured. Key {ce7ef9e3-b8c3-48f5-9fa7-39eb7543349d} may be persisted to storage in unencrypted form.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/MiftahBiz.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/Syarah.Sandbox
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM "__EFMigrationsHistory"
+      ORDER BY "MigrationId";
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+      No XML encryptor configured. Key {d88e676a-80b2-4a08-b479-e50aad48de54} may be persisted to storage in unencrypted form.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /home/user/miftah-business/src/MiftahBiz.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:16.88]   Finished:    MiftahBiz.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

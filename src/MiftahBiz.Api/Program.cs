@@ -17,12 +17,14 @@ using MiftahBiz.Api.Syarah;
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
 var testEnv = cfg.GetValue("Miftah:TestEnvironment", true);
+// أدوات المطور (دخول أدمن بلا مفتاح، /api/test/*) — للتشغيل المحلي والاختبارات فقط، مغلقة افتراضيًا حتى في خادم الاختبار المستضاف
+var devEndpoints = testEnv && cfg.GetValue("Miftah:DevEndpoints", false);
 if (!testEnv && (string.IsNullOrEmpty(cfg["Syarah:ApiKey"]) || string.IsNullOrEmpty(cfg["Admin:Keys:ADM-1"])))
     throw new InvalidOperationException("Production requires Syarah:ApiKey and Admin:Keys:* from the environment secrets");
 
 var cs = cfg.GetConnectionString("Miftah") ?? "Host=localhost;Database=miftah_biz;Username=miftah;Password=miftah";
 builder.Services.AddDbContext<MiftahDb>(o => o.UseNpgsql(cs));
-builder.Services.AddDataProtection().SetApplicationName("miftah-biz");
+builder.Services.AddDataProtection().SetApplicationName("miftah-biz").PersistKeysToDbContext<MiftahDb>();
 builder.Services.AddHttpClient<ISyarahClient, HttpSyarahClient>(h =>
 {
     h.BaseAddress = new Uri((cfg["Syarah:BaseUrl"] ?? "http://localhost:5081").TrimEnd('/') + "/");
@@ -287,7 +289,7 @@ api.MapGet("/requests/{id:guid}", async (HttpContext ctx, Guid id, Requests rq, 
 });
 
 // ======================= أدوات بيئة الاختبار =======================
-if (testEnv)
+if (devEndpoints)
 {
     api.MapGet("/test/inbox", async (string? to, MiftahDb db, CancellationToken ct) =>
         Results.Ok(await db.TestInbox.Where(x => to == null || x.To == to).OrderByDescending(x => x.Id).Take(50).ToListAsync(ct)));
@@ -311,7 +313,7 @@ static async Task SignIn(HttpContext ctx, Staff s)
     await ctx.SignInAsync(new ClaimsPrincipal(id));
 }
 var adm = app.MapGroup("/api/admin");
-adm.MapGet("/config", () => Results.Ok(new { testEnvironment = testEnv }));
+adm.MapGet("/config", () => Results.Ok(new { testEnvironment = testEnv, testLogin = devEndpoints }));
 adm.MapPost("/login", async (HttpContext ctx, StaffLogin b, MiftahDb db, AuditLog audit, CancellationToken ct) =>
 {
     var s = await db.Staff.FirstOrDefaultAsync(x => x.Id == b.Id && x.Active, ct);
@@ -325,7 +327,7 @@ adm.MapPost("/login", async (HttpContext ctx, StaffLogin b, MiftahDb db, AuditLo
     await audit.WriteAsync(s.Id, s.Role, "admin.login", null, ct: ct);
     return Results.Ok(new { s.Id, s.Name, s.Role });
 }).RequireRateLimiting("login");
-if (testEnv)
+if (devEndpoints)
     adm.MapPost("/test-login", async (HttpContext ctx, StaffLogin b, MiftahDb db, AuditLog audit, CancellationToken ct) =>
     {
         var s = await db.Staff.FirstOrDefaultAsync(x => x.Id == b.Id, ct) ?? throw new AppError(404, "not_found", "غير موجود");

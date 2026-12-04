@@ -49,6 +49,7 @@ public sealed class Platform : IAsyncLifetime
             b.UseSetting("Workers:Enabled", "false");
             b.UseSetting("Ai:Fake", "true");
             b.UseSetting("Auth:ReverifySeconds", "0");
+            b.UseSetting("Miftah:DevEndpoints", "true");
             b.ConfigureServices(s => s.AddHttpClient<ISyarahClient, HttpSyarahClient>().ConfigurePrimaryHttpMessageHandler(() => Sandbox.Server.CreateHandler()));
         });
         _ = Miftah.Server;

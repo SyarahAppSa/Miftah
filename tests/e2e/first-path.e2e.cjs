@@ -8,7 +8,7 @@ const n = s => Number(String(s).replace(/[^\d.\-]/g, ''));
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, locale: 'ar-SA' });
+  const page = await browser.newPage({ ignoreHTTPSErrors: !!process.env.INSECURE, viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, locale: 'ar-SA' });
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   await page.goto(PORTAL + '/login');
   await page.fill('#u', USER); await page.fill('#p', PASS);

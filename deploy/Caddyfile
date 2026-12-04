@@ -1,0 +1,20 @@
+# HTTPS تلقائي: Let's Encrypt للنطاق الحقيقي، وشهادة داخلية لـ localhost
+# مفتاح للشركات
+{$SITE_HOST} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# إطار /app/ يضبط frame-ancestors من الخادم نفسه (أصول البوابة المعتمدة فقط)
+	reverse_proxy api:8080
+}
+
+# بوابة شركات سيارة آب (المحاكي) — بيئة الاختبار فقط؛ احذف هذا الموقع عند الربط بالبوابة الحقيقية
+{$PORTAL_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy sandbox:8080
+}

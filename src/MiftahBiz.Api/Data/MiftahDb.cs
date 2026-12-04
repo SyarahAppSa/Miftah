@@ -7,7 +7,7 @@ namespace MiftahBiz.Api.Data;
 /// تحوي: إعدادات الشركات في التجربة، الجلسات، الطلبات وخطواتها، دفعات الاستيراد، جداول التقارير وتشغيلاتها،
 /// الرسائل الصادرة، استدعاءات النماذج وتكلفتها، مفاتيح التشغيل، فحوص التكامل، وسجل الإجراءات.
 /// </summary>
-public class MiftahDb(DbContextOptions<MiftahDb> o) : DbContext(o)
+public class MiftahDb(DbContextOptions<MiftahDb> o) : DbContext(o), Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.IDataProtectionKeyContext
 {
     public DbSet<CompanySettings> Companies => Set<CompanySettings>();
     public DbSet<Session> Sessions => Set<Session>();
@@ -24,6 +24,8 @@ public class MiftahDb(DbContextOptions<MiftahDb> o) : DbContext(o)
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<Staff> Staff => Set<Staff>();
     public DbSet<TestInboxItem> TestInbox => Set<TestInboxItem>();
+    /// <summary>مفاتيح حماية الكوكيز محفوظة في القاعدة: إعادة التشغيل أو النشر لا تُخرج الموظفين</summary>
+    public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys => Set<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
